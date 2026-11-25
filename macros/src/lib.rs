@@ -72,7 +72,8 @@ pub fn options_doc(
 
 /// Derives a `serde::Deserialize` impl that only exists under `#[cfg(test)]`, for types the driver
 /// never deserializes itself but tests do.  Reads the same `#[serde(...)]` attributes as the serde
-/// derives; in non-test builds those attributes are accepted but generate nothing.
+/// derives; in non-test builds those attributes are accepted but generate nothing. Fields dispatch
+/// to `InternalDeserialize` impls as with `#[derive(InternalDeserialize)]`.
 #[proc_macro_derive(TestDeserialize, attributes(serde))]
 pub fn test_deserialize(input: proc_macro::TokenStream) -> proc_macro::TokenStream {
     crate::serde::test::derive_deserialize(input)
@@ -80,27 +81,32 @@ pub fn test_deserialize(input: proc_macro::TokenStream) -> proc_macro::TokenStre
 
 /// Derives a `serde::Serialize` impl that only exists under `#[cfg(test)]`, for types the driver
 /// never serializes itself but tests do.  Reads the same `#[serde(...)]` attributes as the serde
-/// derives; in non-test builds those attributes are accepted but generate nothing.
+/// derives; in non-test builds those attributes are accepted but generate nothing. Fields dispatch
+/// to `InternalSerialize` impls as with `#[derive(InternalSerialize)]`.
 #[proc_macro_derive(TestSerialize, attributes(serde))]
 pub fn test_serialize(input: proc_macro::TokenStream) -> proc_macro::TokenStream {
     crate::serde::test::derive_serialize(input)
 }
 
 /// Derives the `InternalSerialize` trait.  Reads the `#[serde(...)]` attributes as the serde
-/// derives. Fields whose types also implement `InternalSerialize` must be annotated with
-/// `#[serde(serialize_with = "crate::serde_util::internal::serialize")]`, or with
-/// `#[serde(with = "crate::serde_util::internal")]` if they also implement
-/// `InternalDeserialize`.
+/// derives. Each field is serialized with its type's `InternalSerialize` impl if it has one and its
+/// `serde::Serialize` impl otherwise, unless its attributes specify how to serialize it (e.g.
+/// `serialize_with`). Fields whose types mention the type's generic parameters always use
+/// `serde::Serialize`.
 #[proc_macro_derive(InternalSerialize, attributes(serde))]
 pub fn internal_serialize(input: proc_macro::TokenStream) -> proc_macro::TokenStream {
     crate::serde::internal::derive_serialize(input)
 }
 
-/// Derives `InternalDeserialize` trait. Reads the same `#[serde(...)]` attributes as the serde
-/// derives. Fields whose types also implement `InternalDeserialize` must be annotated with
-/// `#[serde(deserialize_with = "crate::serde_util::internal::deserialize")]`, or with
-/// `#[serde(with = "crate::serde_util::internal")]` if they also implement
-/// `InternalSerialize`.
+/// Derives the `InternalDeserialize` trait. Reads the same `#[serde(...)]` attributes as the serde
+/// derives. Each field is deserialized with its type's `InternalDeserialize` impl if it has one and
+/// its `serde::Deserialize` impl otherwise, unless its attributes specify how to deserialize it
+/// (e.g. `deserialize_with` or `borrow`). Fields whose types mention the type's generic parameters
+/// or any lifetime always use `serde::Deserialize`.
+///
+/// A missing field is deserialized as `None` if its type is written as `Option`,
+/// `std::option::Option` or `core::option::Option`. Other optional types, such as aliases of
+/// `Option`, need an explicit `#[serde(default)]`.
 #[proc_macro_derive(InternalDeserialize, attributes(serde))]
 pub fn internal_deserialize(input: proc_macro::TokenStream) -> proc_macro::TokenStream {
     crate::serde::internal::derive_deserialize(input)

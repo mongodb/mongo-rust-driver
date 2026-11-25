@@ -1,3 +1,6 @@
+#[cfg(test)]
+mod test;
+
 use std::time::Duration;
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
@@ -113,6 +116,90 @@ pub(crate) mod internal {
         D: Deserializer<'de>,
     {
         T::deserialize_internal(deserializer)
+    }
+}
+
+/// Support for dispatching to either an internal serde implementation or a standard serde
+/// implementation. If a type implements both traits, the internal implementation wins.
+pub(crate) mod dispatch {
+    use std::marker::PhantomData;
+
+    use serde::{Deserialize, Deserializer, Serialize, Serializer};
+
+    use super::{InternalDeserialize, InternalSerialize};
+
+    pub(crate) struct Wrap<'a, T: ?Sized>(pub(crate) &'a T);
+
+    pub(crate) trait ViaInternalSer {
+        fn dispatch_serialize<S: Serializer>(
+            &self,
+            serializer: S,
+        ) -> std::result::Result<S::Ok, S::Error>;
+    }
+
+    impl<T: InternalSerialize + ?Sized> ViaInternalSer for Wrap<'_, T> {
+        fn dispatch_serialize<S: Serializer>(
+            &self,
+            serializer: S,
+        ) -> std::result::Result<S::Ok, S::Error> {
+            self.0.serialize_internal(serializer)
+        }
+    }
+
+    pub(crate) trait ViaSerdeSer {
+        fn dispatch_serialize<S: Serializer>(
+            &self,
+            serializer: S,
+        ) -> std::result::Result<S::Ok, S::Error>;
+    }
+
+    impl<T: Serialize + ?Sized> ViaSerdeSer for &Wrap<'_, T> {
+        fn dispatch_serialize<S: Serializer>(
+            &self,
+            serializer: S,
+        ) -> std::result::Result<S::Ok, S::Error> {
+            self.0.serialize(serializer)
+        }
+    }
+
+    pub(crate) struct Marker<T>(PhantomData<fn() -> T>);
+
+    impl<T> Marker<T> {
+        pub(crate) fn new() -> Self {
+            Self(PhantomData)
+        }
+    }
+
+    pub(crate) trait ViaInternalDe<'de, T> {
+        fn dispatch_deserialize<D: Deserializer<'de>>(
+            &self,
+            deserializer: D,
+        ) -> std::result::Result<T, D::Error>;
+    }
+
+    impl<'de, T: InternalDeserialize<'de>> ViaInternalDe<'de, T> for Marker<T> {
+        fn dispatch_deserialize<D: Deserializer<'de>>(
+            &self,
+            deserializer: D,
+        ) -> std::result::Result<T, D::Error> {
+            T::deserialize_internal(deserializer)
+        }
+    }
+
+    pub(crate) trait ViaSerdeDe<'de, T> {
+        fn dispatch_deserialize<D: Deserializer<'de>>(
+            &self,
+            deserializer: D,
+        ) -> std::result::Result<T, D::Error>;
+    }
+
+    impl<'de, T: Deserialize<'de>> ViaSerdeDe<'de, T> for &Marker<T> {
+        fn dispatch_deserialize<D: Deserializer<'de>>(
+            &self,
+            deserializer: D,
+        ) -> std::result::Result<T, D::Error> {
+            T::deserialize(deserializer)
+        }
     }
 }
 

@@ -22,14 +22,12 @@ pub struct Collation {
     pub locale: String,
 
     /// The level of comparison to perform. Corresponds to [ICU Comparison Levels](http://userguide.icu-project.org/collation/concepts#TOC-Comparison-Levels).
-    #[serde(default, with = "crate::serde_util::internal")]
     pub strength: Option<CollationStrength>,
 
     /// Whether to include a separate level for case differences. See [ICU Collation: CaseLevel](http://userguide.icu-project.org/collation/concepts#TOC-CaseLevel) for more information.
     pub case_level: Option<bool>,
 
     /// The sort order of case differences during tertiary level comparisons.
-    #[serde(default, with = "crate::serde_util::internal")]
     pub case_first: Option<CollationCaseFirst>,
 
     /// Whether to compare numeric strings as numbers or strings.
@@ -37,12 +35,10 @@ pub struct Collation {
 
     /// Whether collation should consider whitespace and punctuation as base characters for
     /// purposes of comparison.
-    #[serde(default, with = "crate::serde_util::internal")]
     pub alternate: Option<CollationAlternate>,
 
     /// Up to which characters are considered ignorable when `alternate` is "shifted". Has no
     /// effect if `alternate` is set to "non-ignorable".
-    #[serde(default, with = "crate::serde_util::internal")]
     pub max_variable: Option<CollationMaxVariable>,
 
     /// Whether to check if text require normalization and to perform it.

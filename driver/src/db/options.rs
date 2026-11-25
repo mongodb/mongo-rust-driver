@@ -254,7 +254,6 @@ pub struct TimeseriesOptions {
 
     /// The units you'd use to describe the expected interval between subsequent measurements for a
     /// time-series.  Defaults to `TimeseriesGranularity::Seconds` if unset.
-    #[serde(default, with = "crate::serde_util::internal")]
     pub granularity: Option<TimeseriesGranularity>,
 
     /// The maximum time between timestamps in the same bucket. This value must be between 1 and
