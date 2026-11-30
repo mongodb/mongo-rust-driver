@@ -175,6 +175,7 @@ async fn server_selection_timeout_message() {
 async fn list_databases() {
     if *DSC {
         log_uncaptured("skipping list_databases: sizeOnDisk field not reported");
+        return;
     }
 
     let expected_dbs = &["list_databases1", "list_databases2", "list_databases3"];
