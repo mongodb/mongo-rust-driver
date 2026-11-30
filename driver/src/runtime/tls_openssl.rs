@@ -91,7 +91,7 @@ fn make_openssl_connector(cfg: TlsOptions) -> Result<SslConnector> {
     }
     if let Some(path) = cert_key_file_path {
         builder
-            .set_certificate_file(path.clone(), SslFiletype::PEM)
+            .set_certificate_chain_file(path.clone())
             .map_err(openssl_err)?;
         // Inner fn so the cert-key-password path can early return
         let handle_private_key = || -> Result<()> {
