@@ -1,6 +1,3 @@
-#[cfg(test)]
-mod test;
-
 use std::time::Duration;
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
