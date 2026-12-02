@@ -299,7 +299,7 @@ impl CryptExecutor {
                         }
 
                         #[cfg(any(feature = "aws-auth", feature = "azure-kms"))]
-                        let prov_name: crate::bson_compat::CString =
+                        let prov_name: crate::bson::raw::CString =
                             provider.as_string().try_into()?;
                         match provider.provider_type() {
                             KmsProviderType::Aws => {
@@ -326,10 +326,8 @@ impl CryptExecutor {
                                         "secretAccessKey": aws_creds.secret_access_key().to_string(),
                                     };
                                     if let Some(token) = aws_creds.session_token() {
-                                        creds.append(
-                                            crate::bson_compat::cstr!("sessionToken"),
-                                            token,
-                                        );
+                                        creds
+                                            .append(crate::bson::raw::cstr!("sessionToken"), token);
                                     }
                                     kms_providers.append(prov_name, creds);
                                 }
@@ -392,7 +390,7 @@ impl CryptExecutor {
                                         .await
                                         .map_err(|e| kms_error(e.to_string()))?;
                                     kms_providers.append(
-                                        crate::bson_compat::cstr!("gcp"),
+                                        crate::bson::raw::cstr!("gcp"),
                                         rawdoc! { "accessToken": response.access_token },
                                     );
                                 }

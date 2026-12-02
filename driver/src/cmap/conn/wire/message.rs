@@ -67,7 +67,7 @@ impl TryFrom<Command> for Message {
     type Error = Error;
 
     fn try_from(command: Command) -> Result<Self> {
-        let document_payload = crate::bson_compat::serialize_to_raw_document_buf(&command)?;
+        let document_payload = crate::bson::serialize_to_raw_document_buf(&command)?;
         #[cfg(any(
             feature = "zstd-compression",
             feature = "zlib-compression",
@@ -105,10 +105,11 @@ impl Message {
         let mut command = self.document_payload.clone();
 
         for document_sequence in &self.document_sequences {
-            let ident_cstr = match crate::bson_compat::str_to_cstr(&document_sequence.identifier) {
-                Ok(cs) => cs,
-                Err(e) => return crate::bson::rawdoc! { "serialization error": e.to_string() },
-            };
+            let ident_cstr =
+                match <&crate::bson::raw::CStr>::try_from(document_sequence.identifier.as_str()) {
+                    Ok(cs) => cs,
+                    Err(e) => return crate::bson::rawdoc! { "serialization error": e.to_string() },
+                };
             let mut documents = RawArrayBuf::new();
             for document in &document_sequence.documents {
                 documents.push(document.to_owned());

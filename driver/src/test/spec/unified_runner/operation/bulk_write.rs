@@ -3,7 +3,7 @@ use futures_util::FutureExt;
 use serde::Deserialize;
 
 use crate::{
-    bson_compat::serialize_to_bson,
+    bson::serialize_to_bson,
     error::Result,
     options::{
         BulkWriteOptions,

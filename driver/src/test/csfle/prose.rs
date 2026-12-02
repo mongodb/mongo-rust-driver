@@ -1835,7 +1835,7 @@ mod range_explicit_encryption {
         };
 
         // Case 2: Find encrypted range and return the maximum
-        let ckey: &crate::bson_compat::CStr = key.as_str().try_into()?;
+        let ckey: &crate::bson::raw::CStr = key.as_str().try_into()?;
         let query = rawdoc! {
             "$and": [
                 { ckey: { "$gte": bson_numbers[&6].clone() } },

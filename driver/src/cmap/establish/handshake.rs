@@ -3,8 +3,7 @@ use std::{collections::HashSet, env, sync::Arc};
 #[cfg(test)]
 use crate::event::EventHandler;
 use crate::{
-    bson::{rawdoc, RawBson, RawDocumentBuf},
-    bson_compat::cstr,
+    bson::{raw::cstr, rawdoc, RawBson, RawDocumentBuf},
     error::Error,
     options::{AuthOptions, ClientOptions},
     sdam::topology::TopologySpec,
@@ -388,10 +387,9 @@ pub(crate) static BASE_CLIENT_METADATA: LazyLock<ClientMetadata> =
             version: None,
         },
         platform: format!(
-            "{} with {} / bson-{}",
+            "{} with {} / bson-3",
             rustc_version_runtime::version_meta().short_version_string,
             RUNTIME_NAME,
-            if cfg!(feature = "bson-3") { "3" } else { "2" },
         ),
         env: None,
         appended: HashSet::new(),
@@ -492,7 +490,7 @@ impl Handshaker {
         ))]
         if let Some(ref compressors) = options.compressors {
             command.body.append(
-                crate::bson_compat::cstr!("compression"),
+                crate::bson::raw::cstr!("compression"),
                 crate::bson::RawArrayBuf::from_iter(
                     compressors.iter().map(|compressor| compressor.name()),
                 ),

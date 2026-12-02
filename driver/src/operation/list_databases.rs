@@ -2,8 +2,11 @@ use crate::{bson::rawdoc, options::ClientOptions, Client};
 use serde::Deserialize;
 
 use crate::{
-    bson::{doc, RawDocumentBuf},
-    bson_compat::{cstr, CStr},
+    bson::{
+        doc,
+        raw::{cstr, CStr},
+        RawDocumentBuf,
+    },
     cmap::{Command, RawCommandResponse, StreamDescription},
     db::options::ListDatabasesOptions,
     error::Result,

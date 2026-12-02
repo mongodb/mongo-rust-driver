@@ -127,7 +127,6 @@ impl From<TopologyVersion> for RawBson {
     }
 }
 
-#[cfg(feature = "bson-3")]
 impl crate::bson::raw::BindRawBsonRef for TopologyVersion {
     type Target = crate::bson::raw::BindValue<Self>;
 }

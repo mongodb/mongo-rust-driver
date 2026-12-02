@@ -1,8 +1,10 @@
 use crate::{bson::rawdoc, Collection};
 
 use crate::{
-    bson::Document,
-    bson_compat::{cstr, CStr},
+    bson::{
+        raw::{cstr, CStr},
+        Document,
+    },
     bson_util::to_raw_bson_array_ser,
     cmap::{Command, RawCommandResponse, StreamDescription},
     error::Result,

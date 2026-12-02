@@ -20,4 +20,4 @@ cargo $TOOLCHAIN build
 cargo $TOOLCHAIN build --package mongodb --all-features
 
 # Test with no default features.
-cargo $TOOLCHAIN build --package mongodb --no-default-features --features compat-3-3-0,bson-3,rustls-tls
+cargo $TOOLCHAIN build --package mongodb --no-default-features --features compat-3-3-0,rustls-tls

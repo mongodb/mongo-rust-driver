@@ -307,7 +307,7 @@ impl ServerFirst {
         let ServerFirstPayload {
             server_nonce,
             sts_host,
-        } = crate::bson_compat::deserialize_from_slice(payload.as_slice())
+        } = crate::bson::deserialize_from_slice(payload.as_slice())
             .map_err(|_| Error::invalid_authentication_response(MECH_NAME))?;
 
         Ok(Self {

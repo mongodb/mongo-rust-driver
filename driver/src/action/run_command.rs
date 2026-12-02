@@ -3,7 +3,7 @@ use std::time::Duration;
 use crate::bson::{Bson, Document, RawDocumentBuf};
 
 use crate::{
-    bson_compat::RawResult,
+    bson::error::Result as RawResult,
     client::session::TransactionState,
     coll::options::CursorType,
     db::options::{RunCommandOptions, RunCursorCommandOptions},

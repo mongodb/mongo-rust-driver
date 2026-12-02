@@ -1004,7 +1004,7 @@ impl Client {
         let cluster_time: Option<ClusterTime> = raw_doc
             .get("$clusterTime")?
             .and_then(RawBsonRef::as_document)
-            .map(|d| crate::bson_compat::deserialize_from_slice(d.as_bytes()))
+            .map(|d| crate::bson::deserialize_from_slice(d.as_bytes()))
             .transpose()?;
 
         let at_cluster_time = op.extract_at_cluster_time(raw_doc)?;
@@ -1027,7 +1027,7 @@ impl Client {
                     let recovery_token = raw_doc
                         .get("recoveryToken")?
                         .and_then(RawBsonRef::as_document)
-                        .map(|d| crate::bson_compat::deserialize_from_slice(d.as_bytes()))
+                        .map(|d| crate::bson::deserialize_from_slice(d.as_bytes()))
                         .transpose()?;
                     session.transaction.recovery_token = recovery_token;
                 }

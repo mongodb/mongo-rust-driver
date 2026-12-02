@@ -3,7 +3,7 @@
 use std::convert::TryInto;
 
 #[cfg(test)]
-use crate::{bson::Bson, bson_compat::RawError};
+use crate::{bson::error::Error as RawError, bson::Bson};
 use crate::{
     bson::{DateTime, Document, RawBson, RawDocumentBuf, Timestamp},
     cursor::common::CursorSpecification,

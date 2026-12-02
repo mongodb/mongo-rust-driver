@@ -6,8 +6,15 @@ use serde_with::skip_serializing_none;
 use typed_builder::TypedBuilder;
 
 use crate::{
-    bson::{rawdoc, Array, Bson, Document, RawDocumentBuf},
-    bson_compat::{cstr, serialize_to_raw_document_buf},
+    bson::{
+        raw::cstr,
+        rawdoc,
+        serialize_to_raw_document_buf,
+        Array,
+        Bson,
+        Document,
+        RawDocumentBuf,
+    },
     bson_util::{
         extend_raw_document_buf,
         get_or_prepend_id_field,
@@ -336,7 +343,7 @@ where
     /// Note that the returned value must be provided to [`bulk_write`](crate::Client::bulk_write)
     /// for the insert to be performed.
     pub fn insert_one_model(&self, document: impl Borrow<T>) -> Result<InsertOneModel> {
-        let document = crate::bson_compat::serialize_to_document(document.borrow())?;
+        let document = crate::bson::serialize_to_document(document.borrow())?;
         Ok(InsertOneModel::builder()
             .namespace(self.namespace())
             .document(document)
@@ -356,7 +363,7 @@ where
         filter: Document,
         replacement: impl Borrow<T>,
     ) -> Result<ReplaceOneModel> {
-        let replacement = crate::bson_compat::serialize_to_document(replacement.borrow())?;
+        let replacement = crate::bson::serialize_to_document(replacement.borrow())?;
         Ok(ReplaceOneModel::builder()
             .namespace(self.namespace())
             .filter(filter)
@@ -401,8 +408,8 @@ impl WriteModel {
         }
     }
 
-    pub(crate) fn operation_name(&self) -> &'static crate::bson_compat::CStr {
-        use crate::bson_compat::cstr;
+    pub(crate) fn operation_name(&self) -> &'static crate::bson::raw::CStr {
+        use crate::bson::cstr;
         match self.operation_type() {
             OperationType::Insert => cstr!("insert"),
             OperationType::Update => cstr!("update"),

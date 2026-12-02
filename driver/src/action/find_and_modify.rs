@@ -104,7 +104,7 @@ impl<T: Serialize + DeserializeOwned + Send + Sync> Collection<T> {
         FindOneAndReplace {
             coll: self,
             filter,
-            replacement: crate::bson_compat::serialize_to_raw_document_buf(replacement.borrow())
+            replacement: crate::bson::serialize_to_raw_document_buf(replacement.borrow())
                 .map_err(Into::into),
             options: None,
             session: None,

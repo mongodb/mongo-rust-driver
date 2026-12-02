@@ -1,7 +1,6 @@
 use crate::{
     action::Action,
-    bson::Document,
-    bson_compat::serialize_to_bson,
+    bson::{serialize_to_bson, Document},
     error::Result,
     options::{RunCursorCommandOptions, SelectionCriteria},
     test::spec::unified_runner::{
@@ -94,7 +93,7 @@ impl TestOperation for RunCursorCommand {
                 }
             };
 
-            Ok(Some(crate::bson_compat::serialize_to_bson(&result)?.into()))
+            Ok(Some(crate::bson::serialize_to_bson(&result)?.into()))
         }
         .boxed()
     }

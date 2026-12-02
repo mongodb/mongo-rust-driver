@@ -1,8 +1,7 @@
 use std::cmp::Ord;
 
 use crate::{
-    bson::RawDocumentBuf,
-    bson_compat::cstr,
+    bson::{raw::cstr, RawDocumentBuf},
     error::ErrorKind,
     options::{DatabaseOptions, WriteConcern},
     test::server_version_gte,
@@ -189,7 +188,7 @@ async fn collection_management() {
     assert_eq!(colls[0].name, "collection_management1");
     assert_eq!(colls[0].collection_type, CollectionType::Collection);
     assert_eq!(
-        crate::bson_compat::serialize_to_document(&colls[0].options)
+        crate::bson::serialize_to_document(&colls[0].options)
             .expect("serialization should succeed"),
         doc! {}
     );
@@ -333,7 +332,7 @@ async fn index_option_defaults_test(defaults: Option<IndexOptionDefaults>, name:
 fn deserialize_clustered_index_option_from_bool() {
     let options_doc = doc! { "clusteredIndex": true };
     let options: CreateCollectionOptions =
-        crate::bson_compat::deserialize_from_document(options_doc).unwrap();
+        crate::bson::deserialize_from_document(options_doc).unwrap();
     let clustered_index = options
         .clustered_index
         .expect("deserialized options should include clustered_index");
@@ -476,12 +475,12 @@ fn create_collection_options_deserialize() {
         "size": 5253511168.0,
         "autoIndexId": false,
     };
-    let _: CreateCollectionOptions = crate::bson_compat::deserialize_from_document(source).unwrap();
+    let _: CreateCollectionOptions = crate::bson::deserialize_from_document(source).unwrap();
     let source = doc! {
         "capped": true,
         "autoIndexId": false,
     };
-    let _: CreateCollectionOptions = crate::bson_compat::deserialize_from_document(source).unwrap();
+    let _: CreateCollectionOptions = crate::bson::deserialize_from_document(source).unwrap();
 }
 
 #[tokio::test]

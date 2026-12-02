@@ -3,7 +3,7 @@ use futures_util::FutureExt;
 #[cfg(feature = "opentelemetry")]
 use crate::operation::Operation;
 use crate::{
-    bson_compat::{cstr, CStr},
+    bson::raw::{cstr, CStr},
     cmap::RawCommandResponse,
     cursor::common::CursorSpecification,
     error::Result,

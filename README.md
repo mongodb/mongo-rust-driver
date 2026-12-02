@@ -59,7 +59,6 @@ features = ["sync"]
 | `azure-oidc`         | Enable support for Azure OIDC environment authentication. |
 | `gcp-oidc`           | Enable support for GCP OIDC environment authentication. |
 | `error-backtrace`    | Capture backtraces in `Error` values.  This can be slow, memory intensive, and very verbose. |
-| `bson-3`             | Use version 3.x of the `bson` crate; for backwards compatibility, without this feature enabled `bson` 2.x is used. |
 | `socks5-proxy`       | Enable SOCKS5 proxy support. |
 
 ## Web Framework Examples

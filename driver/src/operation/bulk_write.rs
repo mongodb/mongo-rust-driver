@@ -6,8 +6,13 @@ use futures_core::TryStream;
 use futures_util::{FutureExt, TryStreamExt};
 
 use crate::{
-    bson::{rawdoc, Bson, RawArrayBuf, RawDocumentBuf},
-    bson_compat::{cstr, CStr},
+    bson::{
+        raw::{cstr, CStr},
+        rawdoc,
+        Bson,
+        RawArrayBuf,
+        RawDocumentBuf,
+    },
     bson_util::{self, RawDocumentCollection},
     checked::Checked,
     client::{executor::ExecutionContext, session::TransactionState},
@@ -103,7 +108,7 @@ where
         loop {
             for response_document in &responses {
                 let response: SingleOperationResponse =
-                    crate::bson_compat::deserialize_from_slice(response_document.as_bytes())?;
+                    crate::bson::deserialize_from_slice(response_document.as_bytes())?;
                 self.handle_individual_response(response, result, error)?;
             }
 
@@ -371,8 +376,8 @@ where
 
         let mut command_body = rawdoc! { Self::NAME: 1 };
         let mut options = match self.options {
-            Some(options) => crate::bson_compat::serialize_to_raw_document_buf(options),
-            None => crate::bson_compat::serialize_to_raw_document_buf(&BulkWriteOptions::default()),
+            Some(options) => crate::bson::serialize_to_raw_document_buf(options),
+            None => crate::bson::serialize_to_raw_document_buf(&BulkWriteOptions::default()),
         }?;
         options.append(cstr!("errorsOnly"), R::errors_only());
         bson_util::extend_raw_document_buf(&mut command_body, options)?;

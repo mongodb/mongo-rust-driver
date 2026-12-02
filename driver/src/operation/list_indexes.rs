@@ -1,6 +1,9 @@
 use crate::{
-    bson::{rawdoc, Document},
-    bson_compat::{cstr, CStr},
+    bson::{
+        raw::{cstr, CStr},
+        rawdoc,
+        Document,
+    },
     checked::Checked,
     cmap::{Command, RawCommandResponse, StreamDescription},
     cursor::common::CursorSpecification,

@@ -1,8 +1,15 @@
 use serde::Deserialize;
 
 use crate::{
-    bson::{doc, rawdoc, Bson, Document, RawBsonRef, RawDocumentBuf},
-    bson_compat::{cstr, CStr},
+    bson::{
+        doc,
+        raw::{cstr, CStr},
+        rawdoc,
+        Bson,
+        Document,
+        RawBsonRef,
+        RawDocumentBuf,
+    },
     cmap::{Command, RawCommandResponse, StreamDescription},
     coll::options::DistinctOptions,
     error::Result,

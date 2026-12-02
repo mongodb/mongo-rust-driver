@@ -1,8 +1,7 @@
 use std::time::Duration;
 
 use crate::{
-    bson::{doc, oid::ObjectId, RawDocumentBuf},
-    bson_compat::RawError,
+    bson::{doc, error::Error as RawError, oid::ObjectId, RawDocumentBuf},
     event::command::{CommandEvent, CommandFailedEvent, CommandSucceededEvent},
 };
 
