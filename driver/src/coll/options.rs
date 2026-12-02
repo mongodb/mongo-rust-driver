@@ -608,6 +608,16 @@ pub struct AggregateOptions {
     /// This feature is only available on server versions 5.0 and above.
     #[serde(rename = "let")]
     pub let_vars: Option<Document>,
+
+    /// Query settings to apply to this operation. Query settings can be used to add index hints,
+    /// define operation rejection filters, and set other fields for all executions of a given
+    /// query shape on a cluster.
+    ///
+    /// For a full list of supported fields, see the `setQuerySettings`
+    /// [command fields documentation](https://www.mongodb.com/docs/manual/reference/command/setquerysettings/#command-fields).
+    ///
+    /// Only supported on MongoDB server versions 9.0+.
+    pub query_settings: Option<Document>,
 }
 
 /// Specifies the options to a
@@ -656,6 +666,16 @@ pub struct CountOptions {
     /// Tags the query with an arbitrary [`Bson`] value to help trace the operation through the
     /// database profiler, currentOp and logs.
     pub comment: Option<Bson>,
+
+    /// Query settings to apply to this operation. Query settings can be used to add index hints,
+    /// define operation rejection filters, and set other fields for all executions of a given
+    /// query shape on a cluster.
+    ///
+    /// For a full list of supported fields, see the `setQuerySettings`
+    /// [command fields documentation](https://www.mongodb.com/docs/manual/reference/command/setquerysettings/#command-fields).
+    ///
+    /// Only supported on MongoDB server versions 9.0+.
+    pub query_settings: Option<Document>,
 }
 
 // rustfmt tries to split the link up when it's all on one line, which breaks the link, so we wrap
@@ -745,6 +765,16 @@ pub struct DistinctOptions {
     /// A document or string that specifies the index to use to support the query predicate.
     /// Available on server versions 7.1+.
     pub hint: Option<Hint>,
+
+    /// Query settings to apply to this operation. Query settings can be used to add index hints,
+    /// define operation rejection filters, and set other fields for all executions of a given
+    /// query shape on a cluster.
+    ///
+    /// For a full list of supported fields, see the `setQuerySettings`
+    /// [command fields documentation](https://www.mongodb.com/docs/manual/reference/command/setquerysettings/#command-fields).
+    ///
+    /// Only supported on MongoDB server versions 9.0+.
+    pub query_settings: Option<Document>,
 }
 
 /// Specifies the options to a [`Collection::find`](../struct.Collection.html#method.find)
@@ -870,6 +900,16 @@ pub struct FindOptions {
     /// Only available in MongoDB 5.0+.
     #[serde(rename = "let")]
     pub let_vars: Option<Document>,
+
+    /// Query settings to apply to this operation. Query settings can be used to add index hints,
+    /// define operation rejection filters, and set other fields for all executions of a given
+    /// query shape on a cluster.
+    ///
+    /// For a full list of supported fields, see the `setQuerySettings`
+    /// [command fields documentation](https://www.mongodb.com/docs/manual/reference/command/setquerysettings/#command-fields).
+    ///
+    /// Only supported on MongoDB server versions 9.0+.
+    pub query_settings: Option<Document>,
 }
 
 impl From<FindOneOptions> for FindOptions {
@@ -898,6 +938,7 @@ impl From<FindOneOptions> for FindOptions {
             no_cursor_timeout: None,
             sort: options.sort,
             let_vars: options.let_vars,
+            query_settings: options.query_settings,
         }
     }
 }
@@ -997,6 +1038,16 @@ pub struct FindOneOptions {
     /// Only available in MongoDB 5.0+.
     #[serde(rename = "let")]
     pub let_vars: Option<Document>,
+
+    /// Query settings to apply to this operation. Query settings can be used to add index hints,
+    /// define operation rejection filters, and set other fields for all executions of a given
+    /// query shape on a cluster.
+    ///
+    /// For a full list of supported fields, see the `setQuerySettings`
+    /// [command fields documentation](https://www.mongodb.com/docs/manual/reference/command/setquerysettings/#command-fields).
+    ///
+    /// Only supported on MongoDB server versions 9.0+.
+    pub query_settings: Option<Document>,
 }
 
 /// Specifies the options to a

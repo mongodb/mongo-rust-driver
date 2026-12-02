@@ -1,0 +1,93 @@
+description: "aggregate-querySettings"
+
+schemaVersion: "1.0"
+
+createEntities:
+  - client:
+      id: &client0 client0
+      observeEvents: [ commandStartedEvent ]
+  - database:
+      id: &database0 database0
+      client: *client0
+      databaseName: &database0Name crud-tests
+  - collection:
+      id: &collection0 collection0
+      database: *database0
+      collectionName: &collection0Name coll0
+
+initialData:
+  - collectionName: *collection0Name
+    databaseName: *database0Name
+    documents:
+      - { _id: 1, x: 11 }
+      - { _id: 2, x: 22 }
+
+tests:
+  - description: "aggregate with querySettings"
+    runOnRequirements:
+      - minServerVersion: "9.0"
+    operations:
+      - name: aggregate
+        object: *collection0
+        arguments:
+          pipeline: &pipeline
+            - $match: { x: { $gt: 1 } }
+          querySettings: &querySettings { queryFramework: "classic" }
+        expectResult:
+          - { _id: 1, x: 11 }
+          - { _id: 2, x: 22 }
+    expectEvents:
+      - client: *client0
+        events:
+          - commandStartedEvent:
+              command:
+                aggregate: *collection0Name
+                pipeline: *pipeline
+                querySettings: *querySettings
+              commandName: aggregate
+              databaseName: *database0Name
+
+  - description: "database-level aggregate with querySettings"
+    runOnRequirements:
+      - minServerVersion: "9.0"
+    operations:
+      - name: aggregate
+        object: *database0
+        arguments:
+          pipeline: &dbPipeline
+            - $documents: [ { x: 1 } ]
+          querySettings: *querySettings
+        expectResult:
+          - { x: 1 }
+    expectEvents:
+      - client: *client0
+        events:
+          - commandStartedEvent:
+              command:
+                aggregate: 1
+                pipeline: *dbPipeline
+                querySettings: *querySettings
+              commandName: aggregate
+              databaseName: *database0Name
+
+  - description: "aggregate with querySettings unsupported (server-side error)"
+    runOnRequirements:
+      - maxServerVersion: "8.99"
+    operations:
+      - name: aggregate
+        object: *collection0
+        arguments:
+          pipeline: *pipeline
+          querySettings: *querySettings
+        expectError:
+          isClientError: false
+    expectEvents:
+      - client: *client0
+        events:
+          - commandStartedEvent:
+              command:
+                aggregate: *collection0Name
+                pipeline: *pipeline
+                querySettings: *querySettings
+              commandName: aggregate
+              databaseName: *database0Name
