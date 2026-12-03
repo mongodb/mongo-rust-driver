@@ -63,6 +63,7 @@ impl CountDocuments {
                 .selection_criteria(opts.selection_criteria)
                 .read_concern(opts.read_concern)
                 .comment(opts.comment)
+                .query_settings(opts.query_settings)
                 .build()
         });
 
