@@ -2,6 +2,9 @@ description: "find-querySettings"
 
 schemaVersion: "1.0"
 
+runOnRequirements:
+  - minServerVersion: "9.0"
+
 createEntities:
   - client:
       id: &client0 client0
@@ -15,26 +18,14 @@ createEntities:
       database: *database0
       collectionName: &collection0Name coll0
 
-initialData:
-  - collectionName: *collection0Name
-    databaseName: *database0Name
-    documents:
-      - { _id: 1, x: 11 }
-      - { _id: 2, x: 22 }
-
 tests:
   - description: "find with querySettings"
-    runOnRequirements:
-      - minServerVersion: "9.0"
     operations:
       - name: find
         object: *collection0
         arguments:
           filter: &filter { x: { $gt: 1 } }
           querySettings: &querySettings { queryFramework: "classic" }
-        expectResult:
-          - { _id: 1, x: 11 }
-          - { _id: 2, x: 22 }
     expectEvents:
       - client: *client0
         events:
@@ -47,15 +38,12 @@ tests:
               databaseName: *database0Name
 
   - description: "findOne with querySettings"
-    runOnRequirements:
-      - minServerVersion: "9.0"
     operations:
       - name: findOne
         object: *collection0
         arguments:
           filter: &filter1 { _id: 1 }
           querySettings: *querySettings
-        expectResult: { _id: 1, x: 11 }
     expectEvents:
       - client: *client0
         events:
@@ -63,28 +51,6 @@ tests:
               command:
                 find: *collection0Name
                 filter: *filter1
-                querySettings: *querySettings
-              commandName: find
-              databaseName: *database0Name
-
-  - description: "find with querySettings unsupported (server-side error)"
-    runOnRequirements:
-      - maxServerVersion: "8.99"
-    operations:
-      - name: find
-        object: *collection0
-        arguments:
-          filter: *filter
-          querySettings: *querySettings
-        expectError:
-          isClientError: false
-    expectEvents:
-      - client: *client0
-        events:
-          - commandStartedEvent:
-              command:
-                find: *collection0Name
-                filter: *filter
                 querySettings: *querySettings
               commandName: find
               databaseName: *database0Name

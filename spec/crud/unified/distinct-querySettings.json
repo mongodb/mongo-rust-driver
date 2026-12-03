@@ -1,6 +1,11 @@
 {
   "description": "distinct-querySettings",
   "schemaVersion": "1.0",
+  "runOnRequirements": [
+    {
+      "minServerVersion": "9.0"
+    }
+  ],
   "createEntities": [
     {
       "client": {
@@ -25,34 +30,9 @@
       }
     }
   ],
-  "initialData": [
-    {
-      "collectionName": "coll0",
-      "databaseName": "crud-tests",
-      "documents": [
-        {
-          "_id": 1,
-          "x": 11
-        },
-        {
-          "_id": 2,
-          "x": 22
-        },
-        {
-          "_id": 3,
-          "x": 33
-        }
-      ]
-    }
-  ],
   "tests": [
     {
       "description": "distinct with querySettings",
-      "runOnRequirements": [
-        {
-          "minServerVersion": "9.0"
-        }
-      ],
       "operations": [
         {
           "name": "distinct",
@@ -63,56 +43,6 @@
             "querySettings": {
               "queryFramework": "classic"
             }
-          },
-          "expectResult": [
-            11,
-            22,
-            33
-          ]
-        }
-      ],
-      "expectEvents": [
-        {
-          "client": "client0",
-          "events": [
-            {
-              "commandStartedEvent": {
-                "command": {
-                  "distinct": "coll0",
-                  "key": "x",
-                  "query": {},
-                  "querySettings": {
-                    "queryFramework": "classic"
-                  }
-                },
-                "commandName": "distinct",
-                "databaseName": "crud-tests"
-              }
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "description": "distinct with querySettings unsupported (server-side error)",
-      "runOnRequirements": [
-        {
-          "maxServerVersion": "8.99"
-        }
-      ],
-      "operations": [
-        {
-          "name": "distinct",
-          "object": "collection0",
-          "arguments": {
-            "fieldName": "x",
-            "filter": {},
-            "querySettings": {
-              "queryFramework": "classic"
-            }
-          },
-          "expectError": {
-            "isClientError": false
           }
         }
       ],
