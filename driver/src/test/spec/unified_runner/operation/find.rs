@@ -61,6 +61,7 @@ pub(super) struct Find {
     collation: Option<Collation>,
     #[serde(rename = "let")]
     let_vars: Option<Document>,
+    query_settings: Option<Document>,
 }
 
 impl Find {
@@ -97,6 +98,7 @@ impl Find {
             max_await_time: None,
             selection_criteria: None,
             let_vars: self.let_vars.clone(),
+            query_settings: self.query_settings.clone(),
         };
         let act = collection.find(self.filter.clone()).with_options(options);
         match &self.session {
@@ -181,6 +183,7 @@ pub(super) struct CreateFindCursor {
     collation: Option<Collation>,
     #[serde(rename = "let")]
     let_vars: Option<Document>,
+    query_settings: Option<Document>,
 }
 
 impl TestOperation for CreateFindCursor {
@@ -212,6 +215,7 @@ impl TestOperation for CreateFindCursor {
                 sort: self.sort.clone(),
                 collation: self.collation.clone(),
                 let_vars: self.let_vars.clone(),
+                query_settings: self.query_settings.clone(),
             };
             let cursor = find.get_cursor(id, test_runner).await?;
             Ok(Some(Entity::Cursor(cursor)))
