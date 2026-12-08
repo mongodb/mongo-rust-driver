@@ -247,6 +247,16 @@ buildvariants:
     tasks:
       - .atlas
 
+  - name: atlas-connectivity-openssl
+    display_name: "Atlas Connectivity (OpenSSL)"
+    patchable: false
+    run_on:
+      - rhel8-latest-small
+    expansions:
+      OPENSSL: true
+    tasks:
+      - .atlas
+
   - name: aws-auth
     display_name: "AWS Authentication"
     patchable: false
