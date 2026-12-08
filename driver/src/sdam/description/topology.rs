@@ -327,14 +327,14 @@ impl TopologyDescription {
         }
     }
 
-    /// Updates the topology's transaction support status based on its session support status and
-    /// whether the server is a standalone, which does not support transactions.
+    /// Updates the topology's transaction support status based on whether the server is a
+    /// standalone and its session support status.
     fn update_transaction_support_status(&mut self, server_description: &ServerDescription) {
         if !server_description.server_type.is_data_bearing() {
             return;
         }
-        let unsupported = self.logical_session_timeout.is_none()
-            || server_description.server_type == ServerType::Standalone;
+        let unsupported = server_description.server_type == ServerType::Standalone
+            || self.logical_session_timeout.is_none();
         self.transaction_support_status = if unsupported {
             TransactionSupportStatus::Unsupported
         } else {
