@@ -512,6 +512,7 @@ buildvariants:
 
   - name: dsc
     display_name: "Disaggregated Storage"
+    patchable: false
     run_on:
       - ubuntu2404-large
     batchtime: 1440
