@@ -5,8 +5,6 @@ tasks:
     commands:
       - func: fetch nextest archive
       - func: start dsc
-        vars:
-          DSC_SLS_TAG: linux-x86-64-f987ae59a6f61e0b4e3edc73663992e15c4e9261
       - func: run driver test suite
         vars:
           DSC: true
