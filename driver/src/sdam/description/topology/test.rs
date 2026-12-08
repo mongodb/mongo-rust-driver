@@ -1,6 +1,7 @@
 mod event;
 mod rtt;
 mod sdam;
+mod transaction_support;
 
 use std::time::Duration;
 
