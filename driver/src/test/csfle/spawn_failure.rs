@@ -1,9 +1,4 @@
-use crate::{
-    bson::doc,
-    error::ErrorKind,
-    test::get_client_options,
-    Client,
-};
+use crate::{bson::doc, error::ErrorKind, test::get_client_options, Client};
 
 use super::{Result, KV_NAMESPACE, LOCAL_KMS};
 
@@ -11,7 +6,7 @@ use super::{Result, KV_NAMESPACE, LOCAL_KMS};
 async fn mongocryptd_spawn_failure_is_reported() -> Result<()> {
     let spawn_path = "/nonexistent/path/to/mongocryptd";
     let extra_options = doc! { "mongocryptdSpawnPath": spawn_path };
-    
+
     let err = Client::encrypted_builder(
         get_client_options().await.clone(),
         KV_NAMESPACE.clone(),
