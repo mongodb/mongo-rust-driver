@@ -11,6 +11,7 @@ use crate::{
         FindOptions,
         ReadPreference,
         SelectionCriteria,
+        WriteConcern,
     },
     runtime,
     test::{log_uncaptured, topology_is_replica_set},
@@ -168,28 +169,16 @@ async fn drop_aggregate_cursor_on_secondary() {
     let coll = client
         .create_fresh_collection("drop_aggregate_cursor_on_secondary", "items", None)
         .await;
+    let mut write_concern = WriteConcern::nodes(data_bearing_members as u32);
+    write_concern.w_timeout = Some(Duration::from_secs(25));
     coll.insert_many((0..6).map(|i| doc! { "_id": i }))
+        .write_concern(write_concern)
         .await
         .unwrap();
 
-    let secondary = SelectionCriteria::from(ReadPreference::secondary(None));
-    tokio::time::timeout(Duration::from_secs(25), async {
-        while coll
-            .find_one(doc! { "_id": 5 })
-            .selection_criteria(secondary.clone())
-            .await
-            .unwrap()
-            .is_none()
-        {
-            tokio::time::sleep(Duration::from_millis(20)).await;
-        }
-    })
-    .await
-    .expect("seed documents did not replicate to the secondary");
-
     let mut cursor = coll
         .aggregate([])
-        .selection_criteria(secondary)
+        .selection_criteria(SelectionCriteria::from(ReadPreference::secondary(None)))
         .batch_size(2)
         .await
         .unwrap();
