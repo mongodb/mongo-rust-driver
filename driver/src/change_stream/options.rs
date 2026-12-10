@@ -69,11 +69,7 @@ pub struct ChangeStreamOptions {
     pub batch_size: Option<u32>,
 
     /// Specifies a collation.
-    #[serde(
-        default,
-        skip_serializing,
-        deserialize_with = "crate::serde_util::internal::deserialize"
-    )]
+    #[serde(skip_serializing)]
     pub collation: Option<Collation>,
 
     /// The read concern to use for the operation.
