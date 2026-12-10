@@ -216,10 +216,7 @@ impl TestClient {
             None,
             None,
         );
-        let hello_response_doc = self
-            .database("admin")
-            .run_command(hello.body.try_into()?)
-            .await?;
+        let hello_response_doc = self.database("admin").run_command(hello.body).await?;
         Ok(crate::bson_compat::deserialize_from_document(
             hello_response_doc,
         )?)

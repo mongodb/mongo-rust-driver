@@ -422,17 +422,17 @@ async fn test_run_command() {
     let client = Client::for_test().await;
     let database = client.database("db");
 
-    // Test run_command
+    // Test run_command with a Document
     {
         let got = database.run_command(doc! {"ping": 1}).await.unwrap();
         assert_eq!(crate::bson_util::get_int(got.get("ok").unwrap()), Some(1));
     }
 
-    // Test run_raw_command
+    // Test run_command with a RawDocumentBuf
     {
         let mut cmd = RawDocumentBuf::new();
         cmd.append(cstr!("ping"), 1);
-        let got = database.run_raw_command(cmd).await.unwrap();
+        let got = database.run_command(cmd).await.unwrap();
         assert_eq!(crate::bson_util::get_int(got.get("ok").unwrap()), Some(1));
     }
 
@@ -445,7 +445,7 @@ async fn test_run_command() {
             .expect("should insert");
     }
 
-    // Test run_cursor_command
+    // Test run_cursor_command with a Document
     {
         let cursor = database
             .run_cursor_command(doc! {"find": "coll", "filter": {}})
@@ -456,13 +456,13 @@ async fn test_run_command() {
         assert_eq!(v[0].as_ref().unwrap().get_str("foo").unwrap(), "bar");
     }
 
-    // Test run_raw_cursor_command
+    // Test run_cursor_command with a RawDocumentBuf
     {
         let mut cmd = RawDocumentBuf::new();
         cmd.append(cstr!("find"), "coll");
         cmd.append(cstr!("filter"), RawDocumentBuf::new());
 
-        let cursor = database.run_raw_cursor_command(cmd).await.unwrap();
+        let cursor = database.run_cursor_command(cmd).await.unwrap();
         let v: Vec<Result<Document>> = cursor.collect().await;
         assert_eq!(v.len(), 1);
         assert_eq!(v[0].as_ref().unwrap().get_str("foo").unwrap(), "bar");

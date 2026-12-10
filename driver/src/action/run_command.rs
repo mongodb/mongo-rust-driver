@@ -3,10 +3,9 @@ use std::time::Duration;
 use crate::bson::{Bson, Document, RawDocumentBuf};
 
 use crate::{
-    bson_compat::RawResult,
     client::session::TransactionState,
     coll::options::CursorType,
-    db::options::{RunCommandOptions, RunCursorCommandOptions},
+    db::options::{CommandDocument, RunCommandOptions, RunCursorCommandOptions},
     error::{ErrorKind, Result},
     operation::{run_command, run_cursor_command},
     selection_criteria::SelectionCriteria,
@@ -30,39 +29,19 @@ use super::{
 impl Database {
     /// Runs a database-level command.
     ///
-    /// Note that no inspection is done on `doc`, so the command will not use the database's default
-    /// read concern or write concern. If specific read concern or write concern is desired, it must
-    /// be specified manually.
+    /// Note that no inspection is done on `command`, so the command will not use the database's
+    /// default read concern or write concern. If specific read concern or write concern is desired,
+    /// it must be specified manually.
     /// Please note that run_command doesn't validate WriteConcerns passed into the body of the
     /// command document.
     ///
     /// `await` will return d[`Result<Document>`].
     #[deeplink]
     #[options_doc(run_command)]
-    pub fn run_command(&self, command: Document) -> RunCommand<'_> {
+    pub fn run_command(&self, command: impl Into<CommandDocument>) -> RunCommand<'_> {
         RunCommand {
             db: self,
-            command: RawDocumentBuf::try_from(&command),
-            options: None,
-            session: None,
-        }
-    }
-
-    /// Runs a database-level command.
-    ///
-    /// Note that no inspection is done on `doc`, so the command will not use the database's default
-    /// read concern or write concern. If specific read concern or write concern is desired, it must
-    /// be specified manually.
-    /// Please note that run_raw_command doesn't validate WriteConcerns passed into the body of the
-    /// command document.
-    ///
-    /// `await` will return d[`Result<Document>`].
-    #[deeplink]
-    #[options_doc(run_command)]
-    pub fn run_raw_command(&self, command: RawDocumentBuf) -> RunCommand<'_> {
-        RunCommand {
-            db: self,
-            command: Ok(command),
+            command: command.into(),
             options: None,
             session: None,
         }
@@ -74,25 +53,10 @@ impl Database {
     /// d[`Result<SessionCursor<Document>>`] if a [`ClientSession`] is provided.
     #[deeplink]
     #[options_doc(run_cursor_command)]
-    pub fn run_cursor_command(&self, command: Document) -> RunCursorCommand<'_> {
+    pub fn run_cursor_command(&self, command: impl Into<CommandDocument>) -> RunCursorCommand<'_> {
         RunCursorCommand {
             db: self,
-            command: RawDocumentBuf::try_from(&command),
-            options: None,
-            session: ImplicitSession,
-        }
-    }
-
-    /// Runs a database-level command and returns a cursor to the response.
-    ///
-    /// `await` will return d[`Result<Cursor<Document>>`] or a
-    /// d[`Result<SessionCursor<Document>>`] if a [`ClientSession`] is provided.
-    #[deeplink]
-    #[options_doc(run_cursor_command)]
-    pub fn run_raw_cursor_command(&self, command: RawDocumentBuf) -> RunCursorCommand<'_> {
-        RunCursorCommand {
-            db: self,
-            command: Ok(command),
+            command: command.into(),
             options: None,
             session: ImplicitSession,
         }
@@ -103,52 +67,27 @@ impl Database {
 impl crate::sync::Database {
     /// Runs a database-level command.
     ///
-    /// Note that no inspection is done on `doc`, so the command will not use the database's default
-    /// read concern or write concern. If specific read concern or write concern is desired, it must
-    /// be specified manually.
+    /// Note that no inspection is done on `command`, so the command will not use the database's
+    /// default read concern or write concern. If specific read concern or write concern is desired,
+    /// it must be specified manually.
     /// Please note that run_command doesn't validate WriteConcerns passed into the body of the
     /// command document.
     ///
     /// [`run`](RunCommand::run) will return d[`Result<Document>`].
     #[deeplink]
     #[options_doc(run_command, "run")]
-    pub fn run_command(&self, command: Document) -> RunCommand<'_> {
+    pub fn run_command(&self, command: impl Into<CommandDocument>) -> RunCommand<'_> {
         self.async_database.run_command(command)
     }
 
-    /// Runs a database-level command.
-    ///
-    /// Note that no inspection is done on `doc`, so the command will not use the database's default
-    /// read concern or write concern. If specific read concern or write concern is desired, it must
-    /// be specified manually.
-    /// Please note that run_raw_command doesn't validate WriteConcerns passed into the body of the
-    /// command document.
-    ///
-    /// [`run`](RunCommand::run) will return d[`Result<Document>`].
-    #[deeplink]
-    #[options_doc(run_command, "run")]
-    pub fn run_raw_command(&self, command: RawDocumentBuf) -> RunCommand<'_> {
-        self.async_database.run_raw_command(command)
-    }
-
     /// Runs a database-level command and returns a cursor to the response.
     ///
     /// [`run`](RunCursorCommand::run) will return d[`Result<crate::sync::Cursor<Document>>`] or a
     /// d[`Result<crate::sync::SessionCursor<Document>>`] if a [`ClientSession`] is provided.
     #[deeplink]
     #[options_doc(run_cursor_command, "run")]
-    pub fn run_cursor_command(&self, command: Document) -> RunCursorCommand<'_> {
+    pub fn run_cursor_command(&self, command: impl Into<CommandDocument>) -> RunCursorCommand<'_> {
         self.async_database.run_cursor_command(command)
-    }
-
-    /// Runs a database-level command and returns a cursor to the response.
-    ///
-    /// [`run`](RunCursorCommand::run) will return d[`Result<crate::sync::Cursor<Document>>`] or a
-    /// d[`Result<crate::sync::SessionCursor<Document>>`] if a [`ClientSession`] is provided.
-    #[deeplink]
-    #[options_doc(run_cursor_command, "run")]
-    pub fn run_raw_cursor_command(&self, command: RawDocumentBuf) -> RunCursorCommand<'_> {
-        self.async_database.run_raw_cursor_command(command)
     }
 }
 
@@ -156,7 +95,7 @@ impl crate::sync::Database {
 #[must_use]
 pub struct RunCommand<'a> {
     db: &'a Database,
-    command: RawResult<RawDocumentBuf>,
+    command: CommandDocument,
     options: Option<RunCommandOptions>,
     session: Option<&'a mut ClientSession>,
 }
@@ -173,7 +112,7 @@ impl<'a> RunCommand<'a> {
     /// Run the command, returning the output as a `RawDocumentBuf`.
     pub async fn as_raw(self) -> Result<RawDocumentBuf> {
         let mut selection_criteria = self.options.and_then(|o| o.selection_criteria);
-        let command = self.command?;
+        let command = self.command.into_raw()?;
         if let Some(session) = &self.session {
             match session.transaction.state {
                 TransactionState::Starting | TransactionState::InProgress => {
@@ -221,7 +160,7 @@ impl<'a> Action for RunCommand<'a> {
 #[must_use]
 pub struct RunCursorCommand<'a, Session = ImplicitSession> {
     db: &'a Database,
-    command: RawResult<RawDocumentBuf>,
+    command: CommandDocument,
     options: Option<RunCursorCommandOptions>,
     session: Session,
 }
@@ -251,8 +190,12 @@ impl<'a, S: ActionSession<'a>> RunCursorCommand<'a, S> {
             .options
             .as_ref()
             .and_then(|options| options.selection_criteria.clone());
-        let rcc =
-            run_command::RunCommand::new(self.db.clone(), self.command?, selection_criteria, None);
+        let rcc = run_command::RunCommand::new(
+            self.db.clone(),
+            self.command.into_raw()?,
+            selection_criteria,
+            None,
+        );
         let mut rc_command = run_cursor_command::RunCursorCommand::new(rcc, self.options)?;
         let client = self.db.client();
         client
