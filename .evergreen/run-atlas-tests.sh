@@ -8,6 +8,8 @@ source .evergreen/cargo-test.sh
 
 CARGO_OPTIONS+=("--ignore-default-filter")
 
+add_conditional_features
+
 source "${DRIVERS_TOOLS}/.evergreen/secrets_handling/setup-secrets.sh" drivers/atlas_connect
 
 set +o errexit
