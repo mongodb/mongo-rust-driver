@@ -16,7 +16,7 @@ use tokio::{
 use crate::{
     bson::{rawdoc, Document, RawDocument, RawDocumentBuf},
     client::{csfle::options::CredentialProviders, options::ServerAddress, WeakClient},
-    error::{Error, Result},
+    error::{Error, ErrorKind, Result},
     operation::{raw_output::RawOutput, run_command::RunCommand},
     options::{ReadConcern, Socks5Proxy},
     runtime::{process::Process, tls_connect, AsyncStream, TlsConfig},
@@ -484,7 +484,18 @@ impl Mongocryptd {
         if !has_idle {
             args.push("--idleShutdownTimeoutSecs=60");
         }
-        Process::spawn(bin_path, &args)
+        Process::spawn(bin_path, &args).map_err(|e| match e.kind.as_ref() {
+            ErrorKind::Io(io_err) => std::io::Error::new(
+                io_err.kind(),
+                format!(
+                    "failed to spawn mongocryptd at {:?}: {}",
+                    bin_path.display(),
+                    io_err
+                ),
+            )
+            .into(),
+            _ => e,
+        })
     }
 }
 
