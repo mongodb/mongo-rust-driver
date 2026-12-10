@@ -251,7 +251,7 @@ buildvariants:
     display_name: "Atlas Connectivity (OpenSSL)"
     patchable: false
     run_on:
-      - rhel8-latest-small
+     - ubuntu2604-latest-small
     expansions:
       OPENSSL: true
     tasks:
