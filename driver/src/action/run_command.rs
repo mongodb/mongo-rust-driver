@@ -1,9 +1,7 @@
 use std::time::Duration;
 
-use crate::bson::{Bson, Document, RawDocumentBuf};
-
 use crate::{
-    bson::error::Result as RawResult,
+    bson::{Bson, Document, RawDocumentBuf},
     client::session::TransactionState,
     coll::options::CursorType,
     db::options::{RunCommandOptions, RunCursorCommandOptions},
@@ -42,7 +40,7 @@ impl Database {
     pub fn run_command(&self, command: Document) -> RunCommand<'_> {
         RunCommand {
             db: self,
-            command: RawDocumentBuf::try_from(&command),
+            command: RawDocumentBuf::try_from(&command).map_err(Into::into),
             options: None,
             session: None,
         }
@@ -77,7 +75,7 @@ impl Database {
     pub fn run_cursor_command(&self, command: Document) -> RunCursorCommand<'_> {
         RunCursorCommand {
             db: self,
-            command: RawDocumentBuf::try_from(&command),
+            command: RawDocumentBuf::try_from(&command).map_err(Into::into),
             options: None,
             session: ImplicitSession,
         }
@@ -156,7 +154,7 @@ impl crate::sync::Database {
 #[must_use]
 pub struct RunCommand<'a> {
     db: &'a Database,
-    command: RawResult<RawDocumentBuf>,
+    command: Result<RawDocumentBuf>,
     options: Option<RunCommandOptions>,
     session: Option<&'a mut ClientSession>,
 }
@@ -221,7 +219,7 @@ impl<'a> Action for RunCommand<'a> {
 #[must_use]
 pub struct RunCursorCommand<'a, Session = ImplicitSession> {
     db: &'a Database,
-    command: RawResult<RawDocumentBuf>,
+    command: Result<RawDocumentBuf>,
     options: Option<RunCursorCommandOptions>,
     session: Session,
 }
