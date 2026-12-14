@@ -26,9 +26,6 @@ exclude = [
 default = ["compat-3-0-0", "rustls-tls", "dns-resolver"]
 compat-3-0-0 = ["compat-3-3-0"]
 compat-3-3-0 = []
-# Backwards compatibility feature; this previously selected version 3.x of the `bson` crate, but
-# that is now the only supported version.
-bson-3 = []
 sync = []
 redact-errors = []
 

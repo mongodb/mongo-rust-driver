@@ -387,9 +387,9 @@ pub(crate) static BASE_CLIENT_METADATA: LazyLock<ClientMetadata> =
             version: None,
         },
         platform: format!(
-            "{} with {} / bson-3",
+            "{} with {}",
             rustc_version_runtime::version_meta().short_version_string,
-            RUNTIME_NAME,
+            RUNTIME_NAME
         ),
         env: None,
         appended: HashSet::new(),
