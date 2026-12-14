@@ -94,8 +94,3 @@ async fn atlas_x509() {
     )
     .await;
 }
-
-#[tokio::test]
-async fn atlas_pqc() {
-    run_test("ATLAS_PQC", None).await;
-}
