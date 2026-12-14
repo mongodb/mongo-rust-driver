@@ -102,7 +102,7 @@ Before filing a ticket, please use the search functionality of Jira to see if a 
 
 ## Contributing
 
-We encourage and would happily accept contributions in the form of GitHub pull requests. Before opening one, be sure to run the tests locally; check out the [testing section](#running-the-tests) for information on how to do that. Once you open a pull request, your branch will be run against the same testing matrix that we use for our [continuous integration](#continuous-integration) system, so it is usually sufficient to only run the integration tests locally against a standalone. Remember to always run the linter tests before opening a pull request.
+We encourage and would happily accept contributions in the form of GitHub pull requests. Before opening one, make sure to follow the [Code Contribution Policy](CONTRIBUTING.md) and run the tests locally; check out the [testing section](#running-the-tests) for information on how to do that. Once you open a pull request, your branch will be run against the same testing matrix that we use for our [continuous integration](#continuous-integration) system, so it is usually sufficient to only run the integration tests locally against a standalone. Remember to always run the linter tests before opening a pull request.
 
 ## Running the tests
 
