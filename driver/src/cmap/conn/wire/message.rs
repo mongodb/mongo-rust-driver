@@ -10,7 +10,7 @@ use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 ))]
 use crate::options::Compressor;
 use crate::{
-    bson::{doc, RawArrayBuf, RawDocumentBuf},
+    bson::{doc, raw::CStr, RawArrayBuf, RawDocumentBuf},
     bson_util,
     checked::Checked,
     cmap::{conn::wire::util::CountReader, Command},
@@ -105,11 +105,10 @@ impl Message {
         let mut command = self.document_payload.clone();
 
         for document_sequence in &self.document_sequences {
-            let ident_cstr =
-                match <&crate::bson::raw::CStr>::try_from(document_sequence.identifier.as_str()) {
-                    Ok(cs) => cs,
-                    Err(e) => return crate::bson::rawdoc! { "serialization error": e.to_string() },
-                };
+            let ident_cstr = match <&CStr>::try_from(document_sequence.identifier.as_str()) {
+                Ok(cs) => cs,
+                Err(e) => return crate::bson::rawdoc! { "serialization error": e.to_string() },
+            };
             let mut documents = RawArrayBuf::new();
             for document in &document_sequence.documents {
                 documents.push(document.to_owned());

@@ -7,7 +7,7 @@ use typed_builder::TypedBuilder;
 
 use crate::{
     bson::{
-        raw::cstr,
+        raw::{cstr, CStr},
         rawdoc,
         serialize_to_raw_document_buf,
         Array,
@@ -408,8 +408,7 @@ impl WriteModel {
         }
     }
 
-    pub(crate) fn operation_name(&self) -> &'static crate::bson::raw::CStr {
-        use crate::bson::cstr;
+    pub(crate) fn operation_name(&self) -> &'static CStr {
         match self.operation_type() {
             OperationType::Insert => cstr!("insert"),
             OperationType::Update => cstr!("update"),

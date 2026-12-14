@@ -6,7 +6,7 @@ use tokio::io::{AsyncRead, AsyncReadExt};
 use crate::{
     bson::{
         oid::ObjectId,
-        raw::CStr,
+        raw::{CStr, CString},
         rawdoc,
         Bson,
         Document,
@@ -207,7 +207,7 @@ pub(crate) fn extend_raw_document_buf(
     this: &mut RawDocumentBuf,
     other: RawDocumentBuf,
 ) -> Result<()> {
-    let mut keys: HashSet<crate::bson::raw::CString> = HashSet::new();
+    let mut keys: HashSet<CString> = HashSet::new();
     for elem in this.iter_elements() {
         keys.insert(elem?.key().to_owned());
     }
@@ -394,7 +394,7 @@ fn rawdoc_to_json_str_inner(
     max_length_bytes: usize,
     otel: bool,
 ) -> Result<String> {
-    use crate::bson::cstr;
+    use crate::bson::raw::cstr;
 
     let mut out = String::new();
     let mut stack = vec![]; // [(iter, is_array)]

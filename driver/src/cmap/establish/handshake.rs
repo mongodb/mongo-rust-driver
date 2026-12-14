@@ -490,7 +490,7 @@ impl Handshaker {
         ))]
         if let Some(ref compressors) = options.compressors {
             command.body.append(
-                crate::bson::raw::cstr!("compression"),
+                cstr!("compression"),
                 crate::bson::RawArrayBuf::from_iter(
                     compressors.iter().map(|compressor| compressor.name()),
                 ),

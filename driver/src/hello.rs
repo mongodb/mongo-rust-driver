@@ -1,7 +1,11 @@
 use std::time::Duration;
 
 use crate::{
-    bson::{raw::cstr, rawdoc, RawDocumentBuf},
+    bson::{
+        raw::{cstr, CStr},
+        rawdoc,
+        RawDocumentBuf,
+    },
     error::Error,
 };
 use serde::{Deserialize, Serialize};
@@ -23,7 +27,7 @@ use crate::{
 /// To limit usages of the legacy name in the codebase, this constant should be used
 /// wherever possible.
 pub(crate) const LEGACY_HELLO_COMMAND_NAME: &str = "isMaster";
-pub(crate) const LEGACY_HELLO_COMMAND_NAME_CSTR: &crate::bson::raw::CStr = cstr!("isMaster");
+pub(crate) const LEGACY_HELLO_COMMAND_NAME_CSTR: &CStr = cstr!("isMaster");
 pub(crate) const LEGACY_HELLO_COMMAND_NAME_LOWERCASE: &str = "ismaster";
 
 #[derive(Debug, Clone, Copy)]
