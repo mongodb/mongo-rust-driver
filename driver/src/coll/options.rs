@@ -1,6 +1,7 @@
 use std::time::Duration;
 
 use macro_magic::export_tokens;
+use mongodb_internal_macros::TestDeserialize;
 use serde::{de::Error, Deserialize, Deserializer, Serialize, Serializer};
 use serde_with::skip_serializing_none;
 use typed_builder::TypedBuilder;
@@ -16,7 +17,7 @@ use crate::{
 
 /// These are the valid options for creating a [`Collection`](crate::Collection) with
 /// [`Database::collection_with_options`](crate::Database::collection_with_options).
-#[derive(Clone, Debug, Default, Deserialize, TypedBuilder)]
+#[derive(Clone, Debug, Default, TestDeserialize, TypedBuilder)]
 #[builder(field_defaults(default, setter(into)))]
 #[serde(rename_all = "camelCase")]
 #[non_exhaustive]
@@ -67,7 +68,7 @@ impl<'de> Deserialize<'de> for ReturnDocument {
 }
 
 /// Specifies the index to use for an operation.
-#[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
+#[derive(Clone, Debug, TestDeserialize, Serialize, PartialEq)]
 #[serde(untagged)]
 #[non_exhaustive]
 pub enum Hint {
@@ -87,7 +88,7 @@ impl Hint {
 }
 
 /// Specifies the type of cursor to return from a find operation.
-#[derive(Debug, Clone, Copy, Deserialize)]
+#[derive(Debug, Clone, Copy, TestDeserialize)]
 #[serde(rename_all = "camelCase")]
 #[non_exhaustive]
 pub enum CursorType {
@@ -106,7 +107,7 @@ pub enum CursorType {
 /// Specifies the options to a
 /// [`Collection::insert_one`](../struct.Collection.html#method.insert_one) operation.
 #[skip_serializing_none]
-#[derive(Clone, Debug, Default, Deserialize, TypedBuilder)]
+#[derive(Clone, Debug, Default, TestDeserialize, TypedBuilder)]
 #[serde(rename_all = "camelCase")]
 #[builder(field_defaults(default, setter(into)))]
 #[non_exhaustive]
@@ -127,7 +128,7 @@ pub struct InsertOneOptions {
 /// Specifies the options to a
 /// [`Collection::insert_many`](../struct.Collection.html#method.insert_many) operation.
 #[skip_serializing_none]
-#[derive(Clone, Debug, Default, TypedBuilder, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, TypedBuilder, Serialize, TestDeserialize)]
 #[builder(field_defaults(default, setter(into)))]
 #[serde(rename_all = "camelCase")]
 #[non_exhaustive]
@@ -165,7 +166,7 @@ impl InsertManyOptions {
 /// Enum modeling the modifications to apply during an update.
 /// For details, see the official MongoDB
 /// [documentation](https://www.mongodb.com/docs/manual/reference/command/update/#update-command-behaviors)
-#[derive(Clone, Debug, Deserialize, Serialize)]
+#[derive(Clone, Debug, TestDeserialize, Serialize)]
 #[serde(untagged)]
 #[non_exhaustive]
 pub enum UpdateModifications {
@@ -192,7 +193,7 @@ impl From<Vec<Document>> for UpdateModifications {
 /// [`Collection::update_one`](../struct.Collection.html#method.update_one) or
 /// [`Collection::update_many`](../struct.Collection.html#method.update_many) operation.
 #[skip_serializing_none]
-#[derive(Clone, Debug, Default, Deserialize, TypedBuilder)]
+#[derive(Clone, Debug, Default, TestDeserialize, TypedBuilder)]
 #[serde(rename_all = "camelCase")]
 #[builder(field_defaults(default, setter(into)))]
 #[non_exhaustive]
@@ -263,7 +264,7 @@ impl UpdateOptions {
 /// Specifies the options to a
 /// [`Collection::replace_one`](../struct.Collection.html#method.replace_one) operation.
 #[skip_serializing_none]
-#[derive(Clone, Debug, Default, Deserialize, TypedBuilder)]
+#[derive(Clone, Debug, Default, TestDeserialize, TypedBuilder)]
 #[serde(rename_all = "camelCase")]
 #[builder(field_defaults(default, setter(into)))]
 #[non_exhaustive]
@@ -314,7 +315,7 @@ pub struct ReplaceOptions {
 /// [`Collection::delete_one`](../struct.Collection.html#method.delete_one) or
 /// [`Collection::delete_many`](../struct.Collection.html#method.delete_many) operation.
 #[serde_with::skip_serializing_none]
-#[derive(Clone, Debug, Default, Deserialize, TypedBuilder, Serialize)]
+#[derive(Clone, Debug, Default, TestDeserialize, TypedBuilder, Serialize)]
 #[serde(rename_all = "camelCase")]
 #[builder(field_defaults(default, setter(into)))]
 #[non_exhaustive]
@@ -350,7 +351,7 @@ pub struct DeleteOptions {
 /// [`Collection::find_one_and_delete`](../struct.Collection.html#method.find_one_and_delete)
 /// operation.
 #[skip_serializing_none]
-#[derive(Clone, Debug, Default, Deserialize, TypedBuilder)]
+#[derive(Clone, Debug, Default, TestDeserialize, TypedBuilder)]
 #[serde(rename_all = "camelCase")]
 #[builder(field_defaults(default, setter(into)))]
 #[non_exhaustive]
@@ -398,7 +399,7 @@ pub struct FindOneAndDeleteOptions {
 /// [`Collection::find_one_and_replace`](../struct.Collection.html#method.find_one_and_replace)
 /// operation.
 #[skip_serializing_none]
-#[derive(Clone, Debug, Default, Deserialize, TypedBuilder)]
+#[derive(Clone, Debug, Default, TestDeserialize, TypedBuilder)]
 #[builder(field_defaults(default, setter(into)))]
 #[serde(rename_all = "camelCase")]
 #[non_exhaustive]
@@ -455,7 +456,7 @@ pub struct FindOneAndReplaceOptions {
 /// [`Collection::find_one_and_update`](../struct.Collection.html#method.find_one_and_update)
 /// operation.
 #[skip_serializing_none]
-#[derive(Clone, Debug, Default, Deserialize, TypedBuilder)]
+#[derive(Clone, Debug, Default, TestDeserialize, TypedBuilder)]
 #[serde(rename_all = "camelCase")]
 #[builder(field_defaults(default, setter(into)))]
 #[non_exhaustive]
@@ -517,7 +518,7 @@ pub struct FindOneAndUpdateOptions {
 /// Specifies the options to a [`Collection::aggregate`](../struct.Collection.html#method.aggregate)
 /// operation.
 #[skip_serializing_none]
-#[derive(Clone, Debug, Default, Deserialize, TypedBuilder, Serialize)]
+#[derive(Clone, Debug, Default, TestDeserialize, TypedBuilder, Serialize)]
 #[serde(rename_all = "camelCase")]
 #[builder(field_defaults(default, setter(into)))]
 #[non_exhaustive]
@@ -625,7 +626,7 @@ pub struct AggregateOptions {
 /// Specifies the options to a
 /// [`Collection::count_documents`](../struct.Collection.html#method.count_documents) operation.
 #[skip_serializing_none]
-#[derive(Clone, Debug, Default, Deserialize, TypedBuilder)]
+#[derive(Clone, Debug, Default, TestDeserialize, TypedBuilder)]
 #[serde(rename_all = "camelCase")]
 #[builder(field_defaults(default, setter(into)))]
 #[non_exhaustive]
@@ -690,7 +691,7 @@ pub struct CountOptions {
 ///  `Collection::estimated_document_count`
 /// ](../struct.Collection.html#method.estimated_document_count) operation.
 #[serde_with::skip_serializing_none]
-#[derive(Debug, Default, Deserialize, TypedBuilder, Serialize, Clone)]
+#[derive(Debug, Default, TestDeserialize, TypedBuilder, Serialize, Clone)]
 #[serde(rename_all = "camelCase")]
 #[builder(field_defaults(default, setter(into)))]
 #[non_exhaustive]
@@ -728,7 +729,7 @@ pub struct EstimatedDocumentCountOptions {
 /// Specifies the options to a [`Collection::distinct`](../struct.Collection.html#method.distinct)
 /// operation.
 #[serde_with::skip_serializing_none]
-#[derive(Debug, Default, Deserialize, TypedBuilder, Serialize, Clone)]
+#[derive(Debug, Default, TestDeserialize, TypedBuilder, Serialize, Clone)]
 #[builder(field_defaults(default, setter(into)))]
 #[serde(rename_all = "camelCase")]
 #[non_exhaustive]
@@ -786,7 +787,7 @@ pub struct DistinctOptions {
 /// Specifies the options to a [`Collection::find`](../struct.Collection.html#method.find)
 /// operation.
 #[skip_serializing_none]
-#[derive(Clone, Debug, Default, Deserialize, TypedBuilder, Serialize)]
+#[derive(Clone, Debug, Default, TestDeserialize, TypedBuilder, Serialize)]
 #[builder(field_defaults(default, setter(into)))]
 #[serde(rename_all = "camelCase")]
 #[non_exhaustive]
@@ -967,7 +968,7 @@ where
 
 /// Specifies the options to a [`Collection::find_one`](../struct.Collection.html#method.find_one)
 /// operation.
-#[derive(Clone, Debug, Default, Deserialize, TypedBuilder)]
+#[derive(Clone, Debug, Default, TestDeserialize, TypedBuilder)]
 #[serde(rename_all = "camelCase")]
 #[builder(field_defaults(default, setter(into)))]
 #[non_exhaustive]
@@ -1099,7 +1100,7 @@ pub struct CreateIndexOptions {
 /// Specifies the options to a [`Collection::drop`](../struct.Collection.html#method.drop)
 /// operation.
 #[serde_with::skip_serializing_none]
-#[derive(Clone, Debug, Default, Deserialize, TypedBuilder, Serialize)]
+#[derive(Clone, Debug, Default, TestDeserialize, TypedBuilder, Serialize)]
 #[serde(rename_all = "camelCase")]
 #[builder(field_defaults(default, setter(into)))]
 #[non_exhaustive]
@@ -1121,7 +1122,7 @@ pub struct DropCollectionOptions {
 /// [`Collection::drop_index`](../struct.Collection.html#method.drop_index) or
 /// [`Collection::drop_indexes`](../struct.Collection.html#method.drop_indexes) operation.
 #[serde_with::skip_serializing_none]
-#[derive(Clone, Debug, Default, Deserialize, TypedBuilder, Serialize)]
+#[derive(Clone, Debug, Default, TestDeserialize, TypedBuilder, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[builder(field_defaults(default, setter(into)))]
 #[non_exhaustive]
@@ -1151,7 +1152,7 @@ pub struct DropIndexOptions {
 /// Specifies the options to a
 /// [`Collection::list_indexes`](../struct.Collection.html#method.list_indexes) operation.
 #[serde_with::skip_serializing_none]
-#[derive(Clone, Debug, Default, Deserialize, TypedBuilder, Serialize)]
+#[derive(Clone, Debug, Default, TestDeserialize, TypedBuilder, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[builder(field_defaults(default, setter(into)))]
 #[non_exhaustive]

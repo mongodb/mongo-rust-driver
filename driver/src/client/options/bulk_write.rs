@@ -1,7 +1,8 @@
 use std::borrow::Borrow;
 
 use macro_magic::export_tokens;
-use serde::{Deserialize, Serialize};
+use mongodb_internal_macros::TestDeserialize;
+use serde::Serialize;
 use serde_with::skip_serializing_none;
 use typed_builder::TypedBuilder;
 
@@ -23,7 +24,7 @@ use crate::{
 
 /// The supported options for [`bulk_write`](crate::Client::bulk_write).
 #[skip_serializing_none]
-#[derive(Clone, Debug, Default, Deserialize, Serialize)]
+#[derive(Clone, Debug, Default, TestDeserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 #[non_exhaustive]
 #[export_tokens]
@@ -75,8 +76,7 @@ pub enum WriteModel {
 
 /// Inserts a single document.
 #[skip_serializing_none]
-#[derive(Clone, Debug, Serialize, TypedBuilder)]
-#[cfg_attr(test, derive(Deserialize))]
+#[derive(Clone, Debug, Serialize, TypedBuilder, TestDeserialize)]
 #[serde(rename_all = "camelCase")]
 #[builder(field_defaults(default, setter(into)))]
 #[non_exhaustive]
@@ -99,8 +99,7 @@ impl From<InsertOneModel> for WriteModel {
 
 /// Updates a single document.
 #[skip_serializing_none]
-#[derive(Clone, Debug, Serialize, TypedBuilder)]
-#[cfg_attr(test, derive(Deserialize))]
+#[derive(Clone, Debug, Serialize, TypedBuilder, TestDeserialize)]
 #[serde(rename_all = "camelCase")]
 #[builder(field_defaults(default, setter(into)))]
 #[non_exhaustive]
@@ -147,8 +146,7 @@ impl From<UpdateOneModel> for WriteModel {
 
 /// Updates multiple documents.
 #[skip_serializing_none]
-#[derive(Clone, Debug, Serialize, TypedBuilder)]
-#[cfg_attr(test, derive(Deserialize))]
+#[derive(Clone, Debug, Serialize, TypedBuilder, TestDeserialize)]
 #[serde(rename_all = "camelCase")]
 #[builder(field_defaults(default, setter(into)))]
 #[non_exhaustive]
@@ -191,8 +189,7 @@ impl From<UpdateManyModel> for WriteModel {
 
 /// Replaces a single document.
 #[skip_serializing_none]
-#[derive(Clone, Debug, Serialize, TypedBuilder)]
-#[cfg_attr(test, derive(Deserialize))]
+#[derive(Clone, Debug, Serialize, TypedBuilder, TestDeserialize)]
 #[serde(rename_all = "camelCase")]
 #[builder(field_defaults(default, setter(into)))]
 #[non_exhaustive]
@@ -267,8 +264,7 @@ impl From<ReplaceOneModel> for WriteModel {
 
 /// Deletes a single document.
 #[skip_serializing_none]
-#[derive(Clone, Debug, Serialize, TypedBuilder)]
-#[cfg_attr(test, derive(Deserialize))]
+#[derive(Clone, Debug, Serialize, TypedBuilder, TestDeserialize)]
 #[serde(rename_all = "camelCase")]
 #[builder(field_defaults(default, setter(into)))]
 #[non_exhaustive]
@@ -298,8 +294,7 @@ impl From<DeleteOneModel> for WriteModel {
 
 /// Deletes multiple documents.
 #[skip_serializing_none]
-#[derive(Clone, Debug, Serialize, TypedBuilder)]
-#[cfg_attr(test, derive(Deserialize))]
+#[derive(Clone, Debug, Serialize, TypedBuilder, TestDeserialize)]
 #[serde(rename_all = "camelCase")]
 #[builder(field_defaults(default, setter(into)))]
 #[non_exhaustive]

@@ -1,6 +1,7 @@
 use std::time::Duration;
 
 use crate::bson::{bson, rawdoc, Bson, RawBson};
+use mongodb_internal_macros::TestDeserialize;
 use serde::{Deserialize, Serialize};
 
 use crate::{
@@ -18,7 +19,7 @@ const DRIVER_MIN_WIRE_VERSION: i32 = 9;
 const DRIVER_MAX_WIRE_VERSION: i32 = 29;
 
 /// Enum representing the possible types of servers that the driver can connect to.
-#[derive(Debug, Deserialize, Clone, Copy, Eq, PartialEq, Serialize, Default)]
+#[derive(Debug, TestDeserialize, Clone, Copy, Eq, PartialEq, Serialize, Default)]
 #[non_exhaustive]
 pub enum ServerType {
     /// A single, non-replica set mongod.

@@ -10,7 +10,8 @@ use std::{
     time::Duration,
 };
 
-use serde::{Deserialize, Serialize};
+use mongodb_internal_macros::{TestDeserialize, TestSerialize};
+use serde::Deserialize;
 use thiserror::Error;
 
 use crate::{
@@ -829,7 +830,7 @@ impl ErrorKind {
 }
 
 /// An error that occurred due to a database command failing.
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, TestSerialize, Deserialize)]
 #[non_exhaustive]
 pub struct CommandError {
     /// Identifies the type of error.
@@ -877,7 +878,7 @@ impl fmt::Display for CommandError {
 }
 
 /// An error that occurred due to not being able to satisfy a write concern.
-#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[derive(Clone, Debug, TestSerialize, Deserialize, PartialEq)]
 #[non_exhaustive]
 pub struct WriteConcernError {
     /// Identifies the type of write concern error.
@@ -917,7 +918,7 @@ impl WriteConcernError {
 
 /// An error that occurred during a write operation that wasn't due to being unable to satisfy a
 /// write concern.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, TestSerialize, Deserialize)]
 #[non_exhaustive]
 pub struct WriteError {
     /// Identifies the type of write error.
@@ -955,7 +956,7 @@ impl WriteError {
 
 /// An individual write error that occurred during an
 /// [`insert_many`](crate::Collection::insert_many) operation.
-#[derive(Debug, PartialEq, Clone, Serialize, Deserialize)]
+#[derive(Debug, PartialEq, Clone, TestSerialize, Deserialize)]
 #[non_exhaustive]
 pub struct IndexedWriteError {
     /// Index into the list of operations that this error corresponds to.
@@ -1015,7 +1016,7 @@ impl From<IndexedWriteError> for WriteError {
 
 /// The set of errors that occurred during a call to
 /// [`insert_many`](crate::Collection::insert_many).
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, TestSerialize, TestDeserialize)]
 #[serde(rename_all = "camelCase")]
 #[non_exhaustive]
 pub struct InsertManyError {
@@ -1040,7 +1041,7 @@ impl InsertManyError {
 }
 
 /// An error that occurred when trying to execute a write operation.
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, TestSerialize, TestDeserialize)]
 #[non_exhaustive]
 pub enum WriteFailure {
     /// An error that occurred due to not being able to satisfy a write concern.

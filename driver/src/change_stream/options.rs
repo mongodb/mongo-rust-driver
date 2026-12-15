@@ -1,6 +1,7 @@
 //! Contains options for ChangeStreams.
 use macro_magic::export_tokens;
-use serde::{Deserialize, Serialize};
+use mongodb_internal_macros::TestDeserialize;
+use serde::Serialize;
 use serde_with::skip_serializing_none;
 use std::time::Duration;
 use typed_builder::TypedBuilder;
@@ -17,7 +18,7 @@ use crate::{
 /// These are the valid options that can be passed to the `watch` method for creating a
 /// [`ChangeStream`](crate::change_stream::ChangeStream).
 #[skip_serializing_none]
-#[derive(Clone, Debug, Default, Deserialize, Serialize, TypedBuilder)]
+#[derive(Clone, Debug, Default, TestDeserialize, Serialize, TypedBuilder)]
 #[builder(field_defaults(default, setter(into)))]
 #[serde(rename_all = "camelCase")]
 #[non_exhaustive]
@@ -110,7 +111,7 @@ impl ChangeStreamOptions {
 /// Describes the modes for configuring the
 /// [`ChangeStreamEvent::full_document`](
 /// crate::change_stream::event::ChangeStreamEvent::full_document) field.
-#[derive(Clone, Debug, Deserialize, Serialize)]
+#[derive(Clone, Debug, TestDeserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 #[non_exhaustive]
 pub enum FullDocumentType {
@@ -132,7 +133,7 @@ pub enum FullDocumentType {
 /// Describes the modes for configuring the
 /// [`ChangeStreamEvent::full_document_before_change`](
 /// crate::change_stream::event::ChangeStreamEvent::full_document_before_change) field.
-#[derive(Clone, Debug, Deserialize, Serialize)]
+#[derive(Clone, Debug, TestDeserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 #[non_exhaustive]
 pub enum FullDocumentBeforeChangeType {

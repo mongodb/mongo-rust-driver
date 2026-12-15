@@ -25,12 +25,13 @@ use crate::{
     Client,
     ClientSession,
 };
+use mongodb_internal_macros::TestDeserialize;
 
 #[cfg(test)]
 pub(crate) mod testing;
 
 /// Configuration for OpenTelemetry.
-#[derive(Clone, serde::Deserialize, typed_builder::TypedBuilder)]
+#[derive(Clone, TestDeserialize, typed_builder::TypedBuilder)]
 #[derive_where(Debug, PartialEq)]
 #[builder(field_defaults(default, setter(into)))]
 #[serde(rename_all = "camelCase")]

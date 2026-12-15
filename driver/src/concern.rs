@@ -5,6 +5,7 @@ mod test;
 
 use std::time::Duration;
 
+use mongodb_internal_macros::{TestDeserialize, TestSerialize};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_with::skip_serializing_none;
 use typed_builder::TypedBuilder;
@@ -21,7 +22,7 @@ use crate::{
 /// See the documentation [here](https://www.mongodb.com/docs/manual/reference/read-concern/) for more
 /// information about read concerns.
 #[skip_serializing_none]
-#[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
+#[derive(Clone, Debug, TestDeserialize, TestSerialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 #[non_exhaustive]
 pub struct ReadConcern {
@@ -85,6 +86,7 @@ impl ReadConcern {
         ReadConcernLevel::from_str(level.as_ref()).into()
     }
 
+    #[cfg(test)]
     pub(crate) fn serialize<S>(
         read_concern: &Option<ReadConcern>,
         serializer: S,
@@ -341,6 +343,7 @@ impl WriteConcern {
         Ok(())
     }
 
+    #[cfg(test)]
     pub(crate) fn serialize<S>(
         write_concern: &Option<WriteConcern>,
         serializer: S,

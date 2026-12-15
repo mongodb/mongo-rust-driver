@@ -1,7 +1,7 @@
 use std::time::Duration;
 
 use macro_magic::export_tokens;
-use serde::Deserialize;
+use mongodb_internal_macros::TestDeserialize;
 use typed_builder::TypedBuilder;
 
 use crate::{
@@ -10,7 +10,7 @@ use crate::{
 };
 
 /// Contains the options for creating a [`GridFsBucket`](crate::gridfs::GridFsBucket).
-#[derive(Clone, Debug, Default, Deserialize, TypedBuilder)]
+#[derive(Clone, Debug, Default, TestDeserialize, TypedBuilder)]
 #[builder(field_defaults(default, setter(into)))]
 #[non_exhaustive]
 pub struct GridFsBucketOptions {
@@ -31,7 +31,7 @@ pub struct GridFsBucketOptions {
 }
 
 /// Contains the options for uploading a file to a [`GridFsBucket`](crate::gridfs::GridFsBucket).
-#[derive(Clone, Debug, Default, Deserialize, TypedBuilder)]
+#[derive(Clone, Debug, Default, TestDeserialize, TypedBuilder)]
 #[serde(rename_all = "camelCase")]
 #[builder(field_defaults(default, setter(into)))]
 #[non_exhaustive]
@@ -47,7 +47,7 @@ pub struct GridFsUploadOptions {
 
 /// Contains the options for downloading a file from a [`GridFsBucket`](crate::gridfs::GridFsBucket)
 /// by name.
-#[derive(Clone, Debug, Default, Deserialize, TypedBuilder)]
+#[derive(Clone, Debug, Default, TestDeserialize, TypedBuilder)]
 #[builder(field_defaults(default, setter(into)))]
 #[non_exhaustive]
 #[export_tokens]
@@ -68,7 +68,7 @@ pub struct GridFsDownloadByNameOptions {
 /// Contains the options for finding
 /// [`FilesCollectionDocument`](crate::gridfs::FilesCollectionDocument)s in a
 /// [`GridFsBucket`](crate::gridfs::GridFsBucket).
-#[derive(Clone, Debug, Default, Deserialize, TypedBuilder)]
+#[derive(Clone, Debug, Default, TestDeserialize, TypedBuilder)]
 #[builder(field_defaults(default, setter(into)))]
 #[non_exhaustive]
 #[export_tokens]
@@ -111,7 +111,7 @@ impl From<GridFsFindOptions> for FindOptions {
 /// Contains the options for finding a single
 /// [`FilesCollectionDocument`](crate::gridfs::FilesCollectionDocument) in a
 /// [`GridFsBucket`](crate::gridfs::GridFsBucket).
-#[derive(Clone, Debug, Default, Deserialize, TypedBuilder)]
+#[derive(Clone, Debug, Default, TestDeserialize, TypedBuilder)]
 #[builder(field_defaults(default, setter(into)))]
 #[non_exhaustive]
 #[export_tokens]

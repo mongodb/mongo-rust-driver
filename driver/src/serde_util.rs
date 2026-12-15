@@ -5,7 +5,7 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use crate::{
     bson::{doc, Bson, Document, RawDocumentBuf},
     bson_util::get_u64,
-    error::{Error, Result},
+    error::Result,
     serde_util,
 };
 
@@ -341,8 +341,9 @@ where
         .transpose()
 }
 
+#[cfg(test)]
 pub(crate) fn serialize_error_as_string<S: Serializer>(
-    val: &Error,
+    val: &crate::error::Error,
     serializer: S,
 ) -> std::result::Result<S::Ok, S::Error> {
     serializer.serialize_str(&val.to_string())

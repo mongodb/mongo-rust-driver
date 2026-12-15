@@ -4,13 +4,12 @@ mod topology_description;
 
 use std::time::Duration;
 
-use serde::{Deserialize, Serialize};
+use mongodb_internal_macros::{TestDeserialize, TestSerialize};
 
 use crate::{
     bson::{oid::ObjectId, Document},
     error::Error,
     options::ServerAddress,
-    serde_util,
 };
 
 pub use crate::sdam::public::TopologyType;
@@ -21,7 +20,7 @@ pub use topology_description::TopologyDescription;
 pub type ServerDescription = crate::sdam::public::ServerInfo<'static>;
 
 /// Published when a server description changes.
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, TestSerialize)]
 #[serde(rename_all = "camelCase")]
 #[non_exhaustive]
 pub struct ServerDescriptionChangedEvent {
@@ -39,7 +38,7 @@ pub struct ServerDescriptionChangedEvent {
 }
 
 /// Published when a server is initialized.
-#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+#[derive(Clone, Debug, TestDeserialize, PartialEq, TestSerialize)]
 #[serde(rename_all = "camelCase")]
 #[non_exhaustive]
 pub struct ServerOpeningEvent {
@@ -52,7 +51,7 @@ pub struct ServerOpeningEvent {
 }
 
 /// Published when a server is closed.
-#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+#[derive(Clone, Debug, TestDeserialize, PartialEq, TestSerialize)]
 #[serde(rename_all = "camelCase")]
 #[non_exhaustive]
 pub struct ServerClosedEvent {
@@ -65,7 +64,7 @@ pub struct ServerClosedEvent {
 }
 
 /// Published when a topology description changes.
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, TestSerialize)]
 #[serde(rename_all = "camelCase")]
 #[non_exhaustive]
 pub struct TopologyDescriptionChangedEvent {
@@ -80,7 +79,7 @@ pub struct TopologyDescriptionChangedEvent {
 }
 
 /// Published when a topology is initialized.
-#[derive(Clone, Debug, Deserialize, Serialize)]
+#[derive(Clone, Debug, TestDeserialize, TestSerialize)]
 #[serde(rename_all = "camelCase")]
 #[non_exhaustive]
 pub struct TopologyOpeningEvent {
@@ -91,7 +90,7 @@ pub struct TopologyOpeningEvent {
 
 /// Published when a topology is closed. Note that this event will not be published until the client
 /// associated with the topology is dropped.
-#[derive(Clone, Debug, Deserialize, Serialize)]
+#[derive(Clone, Debug, TestDeserialize, TestSerialize)]
 #[serde(rename_all = "camelCase")]
 #[non_exhaustive]
 pub struct TopologyClosedEvent {
@@ -101,7 +100,7 @@ pub struct TopologyClosedEvent {
 }
 
 /// Published when a server monitor's `hello` or legacy hello command is started.
-#[derive(Clone, Debug, Deserialize, Serialize)]
+#[derive(Clone, Debug, TestDeserialize, TestSerialize)]
 #[serde(rename_all = "camelCase")]
 #[non_exhaustive]
 pub struct ServerHeartbeatStartedEvent {
@@ -121,7 +120,7 @@ pub struct ServerHeartbeatStartedEvent {
 }
 
 /// Published when a server monitor's `hello` or legacy hello command succeeds.
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, TestSerialize)]
 #[serde(rename_all = "camelCase")]
 #[non_exhaustive]
 pub struct ServerHeartbeatSucceededEvent {
@@ -145,7 +144,7 @@ pub struct ServerHeartbeatSucceededEvent {
 }
 
 /// Published when a server monitor's `hello` or legacy hello command fails.
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, TestSerialize)]
 #[serde(rename_all = "camelCase")]
 #[non_exhaustive]
 pub struct ServerHeartbeatFailedEvent {
@@ -153,7 +152,7 @@ pub struct ServerHeartbeatFailedEvent {
     pub duration: Duration,
 
     /// The failure that occurred.
-    #[serde(serialize_with = "serde_util::serialize_error_as_string")]
+    #[serde(serialize_with = "crate::serde_util::serialize_error_as_string")]
     pub failure: Error,
 
     /// The address of the server.
@@ -171,7 +170,7 @@ pub struct ServerHeartbeatFailedEvent {
     pub server_connection_id: Option<i64>,
 }
 
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, TestSerialize)]
 #[allow(missing_docs)]
 #[non_exhaustive]
 #[serde(untagged)]
