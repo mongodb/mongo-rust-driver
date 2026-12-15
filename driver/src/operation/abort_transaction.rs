@@ -1,6 +1,8 @@
 use crate::{
-    bson::rawdoc,
-    bson_compat::{cstr, CStr},
+    bson::{
+        raw::{cstr, CStr},
+        rawdoc,
+    },
     client::{session::TransactionPin, Retry},
     cmap::{conn::PinnedConnectionHandle, Command, RawCommandResponse, StreamDescription},
     error::Result,

@@ -1,8 +1,10 @@
 use crate::{bson::rawdoc, Collection};
 
 use crate::{
-    bson::Document,
-    bson_compat::{cstr, CStr},
+    bson::{
+        raw::{cstr, CStr},
+        Document,
+    },
     cmap::{Command, RawCommandResponse, StreamDescription},
     error::{Error, Result},
     operation::{append_options_to_raw_document, Base, BaseOperation, OperationImpl},

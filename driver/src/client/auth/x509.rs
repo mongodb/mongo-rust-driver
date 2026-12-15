@@ -1,8 +1,7 @@
 use crate::bson::rawdoc;
 
 use crate::{
-    bson::Document,
-    bson_compat::cstr,
+    bson::{raw::cstr, Document},
     client::options::ServerApi,
     cmap::{Command, Connection, RawCommandResponse},
     error::{Error, Result},

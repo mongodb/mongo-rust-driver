@@ -1,7 +1,7 @@
 use crate::{bson::rawdoc, Database};
 
 use crate::{
-    bson_compat::{cstr, CStr},
+    bson::raw::{cstr, CStr},
     cmap::{Command, RawCommandResponse, StreamDescription},
     db::options::DropDatabaseOptions,
     error::Result,

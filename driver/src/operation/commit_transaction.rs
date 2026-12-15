@@ -1,8 +1,10 @@
 use std::time::Duration;
 
 use crate::{
-    bson::rawdoc,
-    bson_compat::{cstr, CStr},
+    bson::{
+        raw::{cstr, CStr},
+        rawdoc,
+    },
     client::Retry,
     cmap::{Command, RawCommandResponse, StreamDescription},
     error::Result,

@@ -7,8 +7,11 @@ use crate::{
 use serde::Deserialize;
 
 use crate::{
-    bson::{doc, Document},
-    bson_compat::{cstr, CStr},
+    bson::{
+        doc,
+        raw::{cstr, CStr},
+        Document,
+    },
     cmap::{Command, RawCommandResponse, StreamDescription},
     coll::options::EstimatedDocumentCountOptions,
     error::{Error, Result},

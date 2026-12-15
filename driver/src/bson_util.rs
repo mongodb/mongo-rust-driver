@@ -3,11 +3,10 @@ use std::{collections::HashSet, convert::TryFrom, io::Write};
 use serde::Serialize;
 use tokio::io::{AsyncRead, AsyncReadExt};
 
-#[cfg(feature = "bson-3")]
-use crate::bson_compat::RawBsonRefExt as _;
 use crate::{
     bson::{
         oid::ObjectId,
+        raw::{CStr, CString},
         rawdoc,
         Bson,
         Document,
@@ -16,7 +15,6 @@ use crate::{
         RawBsonRef,
         RawDocumentBuf,
     },
-    bson_compat::CStr,
     checked::Checked,
     cmap::Command,
     error::{Error, ErrorKind, Result},
@@ -105,7 +103,7 @@ pub(crate) fn to_raw_bson_array(docs: &[Document]) -> Result<RawBson> {
 pub(crate) fn to_raw_bson_array_ser<T: Serialize>(values: &[T]) -> Result<RawBson> {
     let mut array = RawArrayBuf::new();
     for value in values {
-        array.push(crate::bson_compat::serialize_to_raw_document_buf(value)?);
+        array.push(crate::bson::serialize_to_raw_document_buf(value)?);
     }
     Ok(RawBson::Array(array))
 }
@@ -147,7 +145,7 @@ pub(crate) fn replacement_document_check(replacement: &Document) -> Result<()> {
 
 pub(crate) fn replacement_raw_document_check(replacement: &RawDocumentBuf) -> Result<()> {
     if let Some((key, _)) = replacement.iter().next().transpose()? {
-        if crate::bson_compat::cstr_to_str(key).starts_with('$') {
+        if key.as_str().starts_with('$') {
             return Err(ErrorKind::InvalidArgument {
                 message: "replacement document must not contain update modifiers".to_string(),
             }
@@ -209,7 +207,7 @@ pub(crate) fn extend_raw_document_buf(
     this: &mut RawDocumentBuf,
     other: RawDocumentBuf,
 ) -> Result<()> {
-    let mut keys: HashSet<crate::bson_compat::CString> = HashSet::new();
+    let mut keys: HashSet<CString> = HashSet::new();
     for elem in this.iter_elements() {
         keys.insert(elem?.key().to_owned());
     }
@@ -218,7 +216,7 @@ pub(crate) fn extend_raw_document_buf(
         if keys.contains(k) {
             return Err(Error::internal(format!("duplicate raw document key {k:?}")));
         }
-        this.append(k, v.to_raw_bson());
+        this.append(k, v);
     }
     Ok(())
 }
@@ -396,7 +394,7 @@ fn rawdoc_to_json_str_inner(
     max_length_bytes: usize,
     otel: bool,
 ) -> Result<String> {
-    use crate::bson_compat::cstr;
+    use crate::bson::raw::cstr;
 
     let mut out = String::new();
     let mut stack = vec![]; // [(iter, is_array)]
@@ -429,10 +427,7 @@ fn rawdoc_to_json_str_inner(
             is_first = false;
 
             if !is_array {
-                let key = serde_json::Value::String(
-                    crate::bson_compat::cstr_to_str(elt.key()).to_owned(),
-                )
-                .to_string();
+                let key = serde_json::Value::String(elt.key().as_str().to_owned()).to_string();
                 push_trunc!(out, max_length_bytes, &key);
                 push_trunc!(out, max_length_bytes, ":");
             }

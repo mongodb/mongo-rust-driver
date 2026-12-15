@@ -193,7 +193,7 @@ async fn get_bytes(
                 }
             };
 
-            let chunk: Chunk<'_> = crate::bson_compat::deserialize_from_slice(doc.as_bytes())?;
+            let chunk: Chunk<'_> = crate::bson::deserialize_from_slice(doc.as_bytes())?;
             let chunk_bytes = chunk.data.bytes;
 
             if chunk.n != idle.current_n {

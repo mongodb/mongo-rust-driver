@@ -1,7 +1,4 @@
-use crate::{
-    bson::{Bson, Document},
-    bson_compat::serialize_to_bson,
-};
+use crate::bson::{serialize_to_bson, Bson, Document};
 use futures_core::future::BoxFuture;
 use futures_util::{FutureExt, TryStreamExt};
 use serde::Deserialize;

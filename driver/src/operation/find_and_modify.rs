@@ -6,8 +6,15 @@ use serde::{de::DeserializeOwned, Deserialize};
 
 use self::options::FindAndModifyOptions;
 use crate::{
-    bson::{doc, rawdoc, Document, RawBson, RawDocumentBuf},
-    bson_compat::{cstr, deserialize_from_slice, CStr},
+    bson::{
+        deserialize_from_slice,
+        doc,
+        raw::{cstr, CStr},
+        rawdoc,
+        Document,
+        RawBson,
+        RawDocumentBuf,
+    },
     bson_util,
     cmap::{Command, RawCommandResponse, StreamDescription},
     coll::options::UpdateModifications,

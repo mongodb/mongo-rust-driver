@@ -1,8 +1,7 @@
 use std::time::Duration;
 
 use crate::{
-    bson::{Bson, Document},
-    bson_compat::serialize_to_bson,
+    bson::{serialize_to_bson, Bson, Document},
     error::Result,
     options::{
         Collation,

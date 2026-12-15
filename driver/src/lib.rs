@@ -28,7 +28,6 @@ pub use ::mongocrypt;
 pub mod action;
 pub mod atlas_search;
 mod base64;
-pub(crate) mod bson_compat;
 mod bson_util;
 pub mod change_stream;
 pub(crate) mod checked;
@@ -63,14 +62,7 @@ mod test;
 mod trace;
 pub(crate) mod tracking_arc;
 
-#[cfg(not(any(feature = "bson-2", feature = "bson-3")))]
-compile_error!("One of the bson-2 and bson-3 features must be enabled.");
-
-#[cfg(all(feature = "bson-2", not(feature = "bson-3")))]
-pub use bson2 as bson;
-
-#[cfg(feature = "bson-3")]
-pub use bson3 as bson;
+pub use bson;
 
 #[cfg(feature = "in-use-encryption")]
 pub use crate::client::csfle::client_encryption;

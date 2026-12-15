@@ -329,7 +329,6 @@ mod private {
 pub trait StringOrArray: private::Parameter {}
 impl StringOrArray for &str {}
 impl StringOrArray for String {}
-#[cfg(feature = "bson-3")]
 impl<const N: usize> StringOrArray for [&str; N] {}
 impl StringOrArray for &[&str] {}
 impl StringOrArray for &[String] {}
@@ -470,7 +469,6 @@ impl Relation {
 /// An Atlas Search operator parameter that can be either a document or array of documents.
 pub trait DocumentOrArray: private::Parameter {}
 impl DocumentOrArray for Document {}
-#[cfg(feature = "bson-3")]
 impl<const N: usize> DocumentOrArray for [Document; N] {}
 impl DocumentOrArray for &[Document] {}
 

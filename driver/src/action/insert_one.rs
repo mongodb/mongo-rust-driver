@@ -32,8 +32,7 @@ impl<T: Serialize + Send + Sync> Collection<T> {
     pub fn insert_one(&self, doc: impl Borrow<T>) -> InsertOne<'_> {
         InsertOne {
             coll: CollRef::new(self),
-            doc: crate::bson_compat::serialize_to_raw_document_buf(doc.borrow())
-                .map_err(Into::into),
+            doc: crate::bson::serialize_to_raw_document_buf(doc.borrow()).map_err(Into::into),
             options: None,
             session: None,
         }

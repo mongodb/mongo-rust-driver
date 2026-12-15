@@ -10,8 +10,6 @@ use serde::{Deserialize, Serialize};
 use tokio::io::{AsyncRead, AsyncWrite};
 use typed_builder::TypedBuilder;
 
-#[cfg(feature = "bson-3")]
-use crate::bson_compat::RawBsonRefExt as _;
 use crate::{
     bson::{doc, spec::BinarySubtype, Binary, RawBinaryRef, RawDocumentBuf},
     client::options::TlsOptions,
@@ -212,7 +210,7 @@ impl ClientEncryption {
         Ok(result
             .get("v")?
             .ok_or_else(|| Error::internal("invalid decryption result"))?
-            .to_raw_bson())
+            .into())
     }
 }
 

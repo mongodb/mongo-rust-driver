@@ -1,10 +1,15 @@
 use serde::Deserialize;
 
-#[cfg(feature = "bson-3")]
-use crate::bson_compat::RawDocumentBufExt as _;
 use crate::{
-    bson::{doc, rawdoc, Document, RawArrayBuf, RawBson, RawDocumentBuf},
-    bson_compat::{cstr, CStr},
+    bson::{
+        doc,
+        raw::{cstr, CStr},
+        rawdoc,
+        Document,
+        RawArrayBuf,
+        RawBson,
+        RawDocumentBuf,
+    },
     bson_util,
     cmap::{Command, RawCommandResponse, StreamDescription},
     error::Result,
@@ -37,7 +42,7 @@ impl UpdateOrReplace {
             },
             Self::Replacement(replacement_doc) => {
                 bson_util::replacement_raw_document_check(replacement_doc)?;
-                doc.append_ref(key, replacement_doc);
+                doc.append(key, replacement_doc);
             }
         }
 
@@ -128,7 +133,7 @@ impl BaseOperation for Update {
             if let Some(ref collation) = options.collation {
                 update.append(
                     cstr!("collation"),
-                    crate::bson_compat::serialize_to_raw_document_buf(&collation)?,
+                    crate::bson::serialize_to_raw_document_buf(&collation)?,
                 );
             }
 

@@ -437,7 +437,7 @@ pub(crate) trait OtelInfo: Operation {
 
 pub(crate) trait OtelInfoDefaults: Operation {
     fn log_name(&self) -> &str {
-        crate::bson_compat::cstr_to_str(self.name())
+        self.name().as_str()
     }
 
     fn cursor_id(&self) -> Option<i64> {

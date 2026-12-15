@@ -1,9 +1,6 @@
 use std::collections::HashMap;
 
-use crate::{
-    bson::{doc, Bson, Document},
-    bson_compat::serialize_to_bson,
-};
+use crate::bson::{doc, serialize_to_bson, Bson, Document};
 use serde::Deserialize;
 
 use crate::{
