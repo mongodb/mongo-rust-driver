@@ -23,7 +23,7 @@ The driver is available on [crates.io](https://crates.io/crates/mongodb). To use
 
 ```toml
 [dependencies]
-mongodb = "3.10.1"
+mongodb = "3.11.0"
 ```
 
 Version 1 of this crate has reached end of life and will no longer be receiving any updates or bug fixes, so all users are recommended to always depend on the latest 2.x release. See the [2.0.0 release notes](https://github.com/mongodb/mongo-rust-driver/releases/tag/v2.0.0) for migration information if upgrading from a 1.x version.
@@ -34,7 +34,7 @@ The driver also provides a blocking sync API. To enable this, add the `"sync"` f
 
 ```toml
 [dependencies.mongodb]
-version = "3.10.1"
+version = "3.11.0"
 features = ["sync"]
 ```
 
@@ -45,8 +45,8 @@ features = ["sync"]
 | Feature              | Description                                                                                                                                                                                                       |
 | :------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `dns-resolver`       | Enable DNS resolution to allow `mongodb+srv` URI handling. **Enabled by default.**                                                                                                                                |
-| `rustls-tls`         | Use [`rustls`](https://docs.rs/rustls/latest/rustls/) for TLS connection handling, with the [`ring`](https://docs.rs/ring/latest/ring/) crypto provider. **Enabled by default.**               
-| `rustls-tls-aws-lc`         | Use [`rustls`](https://docs.rs/rustls/latest/rustls/) for TLS connection handling, with the [`aws-lc-rs`](https://docs.rs/aws-lc-rs/latest/aws_lc_rs/) crypto provider.                                                                                                        |
+| `rustls-tls`         | Use [`rustls`](https://docs.rs/rustls/latest/rustls/) for TLS connection handling, with the [`aws-lc-rs`](https://docs.rs/aws-lc-rs/latest/aws_lc_rs/) crypto provider. **Enabled by default.**               
+| `rustls-tls-aws-lc`         | Equivalent to `rustls-tls`.  Provided for backwards compatibility.                                                                                                        |
 | `openssl-tls`        | Use [`openssl`](https://docs.rs/openssl/latest/openssl/) for TLS connection handling.                                                                                                                             |
 | `sync`               | Expose the synchronous API (`mongodb::sync`).                                                                                                                                                                     |
 | `aws-auth`           | Enable support for the MONGODB-AWS authentication mechanism.                                                                                                                                                      |
@@ -102,7 +102,7 @@ Before filing a ticket, please use the search functionality of Jira to see if a 
 
 ## Contributing
 
-We encourage and would happily accept contributions in the form of GitHub pull requests. Before opening one, be sure to run the tests locally; check out the [testing section](#running-the-tests) for information on how to do that. Once you open a pull request, your branch will be run against the same testing matrix that we use for our [continuous integration](#continuous-integration) system, so it is usually sufficient to only run the integration tests locally against a standalone. Remember to always run the linter tests before opening a pull request.
+We encourage and would happily accept contributions in the form of GitHub pull requests. Before opening one, make sure to follow the [Code Contribution Policy](CONTRIBUTING.md) and run the tests locally; check out the [testing section](#running-the-tests) for information on how to do that. Once you open a pull request, your branch will be run against the same testing matrix that we use for our [continuous integration](#continuous-integration) system, so it is usually sufficient to only run the integration tests locally against a standalone. Remember to always run the linter tests before opening a pull request.
 
 ## Running the tests
 

@@ -11,6 +11,7 @@ use crate::{
 
 /// Serialization functionality for driver types whose `Serialize` impls are not part of the public
 /// API. Use `#[derive(InternalSerialize)]` to implement.
+#[allow(dead_code)]
 pub(crate) trait InternalSerialize {
     fn serialize_internal<S: Serializer>(
         &self,
@@ -50,6 +51,7 @@ impl<T: InternalSerialize> InternalSerialize for Vec<T> {
 
 /// Deserialization functionality for driver types whose `Deserialize` impls are not part of the
 /// public API. Use `#[derive(InternalDeserialize)]` to implement.
+#[allow(dead_code)]
 pub(crate) trait InternalDeserialize<'de>: Sized {
     fn deserialize_internal<D: Deserializer<'de>>(
         deserializer: D,
@@ -77,6 +79,7 @@ impl<'de, T: InternalDeserialize<'de>> InternalDeserialize<'de> for Vec<T> {
 
 /// Wrapper type to use a type that implements `InternalSerialize` or `InternalDeserialize` in APIs
 /// that expect `Serialize` or `Deserialize`.
+#[allow(dead_code)]
 pub(crate) struct Internal<T>(pub(crate) T);
 
 impl<T: InternalSerialize> Serialize for Internal<T> {
@@ -94,6 +97,7 @@ impl<'de, T: InternalDeserialize<'de>> Deserialize<'de> for Internal<T> {
 /// For use with `#[serde(with = "...")]` on fields whose types implement both `InternalSerialize`
 /// and `InternalDeserialize`. Fields that only need one direction can use `serialize` with
 /// `serialize_with` or `deserialize` with `deserialize_with`.
+#[allow(dead_code)]
 pub(crate) mod internal {
     use serde::{Deserializer, Serializer};
 
@@ -118,6 +122,7 @@ pub(crate) mod internal {
 
 /// Support for dispatching to either an internal serde implementation or a standard serde
 /// implementation. If a type implements both traits, the internal implementation wins.
+#[allow(dead_code)]
 pub(crate) mod dispatch {
     use std::marker::PhantomData;
 

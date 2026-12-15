@@ -17,6 +17,7 @@ use crate::{
         log_uncaptured,
         spec::unified_runner::run_unified_tests,
         topology_is_sharded,
+        topology_is_standalone,
         transactions_supported,
         util::fail_point::{FailPoint, FailPointMode},
     },
@@ -92,6 +93,23 @@ async fn deserialize_recovery_token() {
     assert!(session.transaction.recovery_token.is_some());
 
     session.abort_transaction().await.unwrap();
+}
+
+#[tokio::test]
+async fn start_transaction_standalone_unsupported() {
+    if !topology_is_standalone().await {
+        log_uncaptured("skipping start_transaction_standalone_unsupported: not standalone");
+        return;
+    }
+
+    let client = Client::for_test().await;
+    let mut session = client.start_session().await.unwrap();
+    let err = session.start_transaction().await.unwrap_err();
+    assert!(matches!(err.kind.as_ref(), ErrorKind::Transaction { .. }));
+    assert!(
+        err.message().is_some_and(|m| m.contains("replica set")),
+        "unexpected error: {err:?}"
+    );
 }
 
 #[tokio::test]

@@ -111,7 +111,9 @@ impl ClientSession {
                 Ok(())
             }
             _ => Err(ErrorKind::Transaction {
-                message: "Transactions are not supported by this deployment".into(),
+                message: "Transactions are not supported by this deployment; they require a \
+                          replica set or sharded cluster"
+                    .into(),
             }
             .into()),
         }

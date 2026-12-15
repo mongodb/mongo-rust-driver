@@ -20,6 +20,8 @@ mod on_demand_azure; // requires Azure
 mod on_demand_gcp; // requires GCP
 #[path = "csfle/prose.rs"]
 mod prose; // requires environment variables listed below
+#[path = "csfle/spawn_failure.rs"]
+mod spawn_failure; // requires CSFLE_LOCAL_KEY
 #[path = "csfle/spec.rs"]
 mod spec; // requires environment variables listed below
 

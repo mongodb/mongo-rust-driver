@@ -327,21 +327,19 @@ impl TopologyDescription {
         }
     }
 
-    /// Updates the topology's transaction support status based on its session support status and
-    /// the server description's max wire version.
+    /// Updates the topology's transaction support status based on whether the server is a
+    /// standalone and its session support status.
     fn update_transaction_support_status(&mut self, server_description: &ServerDescription) {
-        if self.logical_session_timeout.is_none() {
-            self.transaction_support_status = TransactionSupportStatus::Unsupported;
+        if !server_description.server_type.is_data_bearing() {
+            return;
         }
-        if let Ok(Some(max_wire_version)) = server_description.max_wire_version() {
-            self.transaction_support_status = if max_wire_version < 7
-                || (max_wire_version < 8 && self.topology_type == TopologyType::Sharded)
-            {
-                TransactionSupportStatus::Unsupported
-            } else {
-                TransactionSupportStatus::Supported
-            }
-        }
+        let unsupported = server_description.server_type == ServerType::Standalone
+            || self.logical_session_timeout.is_none();
+        self.transaction_support_status = if unsupported {
+            TransactionSupportStatus::Unsupported
+        } else {
+            TransactionSupportStatus::Supported
+        };
     }
 
     /// Sets the topology's cluster time to the provided one if it is higher than the currently

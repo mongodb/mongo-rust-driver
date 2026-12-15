@@ -84,6 +84,7 @@ tasks:
             - AWS_SESSION_TOKEN
             - DRIVERS_TOOLS
             - PROJECT_DIRECTORY
+            - OPENSSL
 
   - name: test-atlas-sfp
     tags: [atlas]
