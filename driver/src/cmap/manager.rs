@@ -62,9 +62,15 @@ impl PoolManager {
         &self,
         connection: PooledConnection,
     ) -> std::result::Result<(), PooledConnection> {
-        if let Err(request) = self
-            .sender
-            .send(PoolManagementRequest::CheckIn(Box::new(connection)))
+        if let Err(request) =
+            self.sender
+                .send(PoolManagementRequest::CheckIn(Box::new(CheckInRequest {
+                    connection,
+                    #[cfg(feature = "opentelemetry")]
+                    otel_context: opentelemetry::Context::current(),
+                    #[cfg(feature = "tracing-unstable")]
+                    tracing_span: tracing::Span::current(),
+                })))
         {
             let conn = request.0.unwrap_check_in();
             return Err(conn);
@@ -119,7 +125,7 @@ pub(super) enum PoolManagementRequest {
     },
 
     /// Check in the given connection.
-    CheckIn(Box<PooledConnection>),
+    CheckIn(Box<CheckInRequest>),
 
     /// Update the pool based on the given establishment error.
     HandleConnectionFailed,
@@ -132,10 +138,21 @@ pub(super) enum PoolManagementRequest {
     Broadcast(AcknowledgedMessage<BroadcastMessage>),
 }
 
+/// A connection being checked in, along with the telemetry context in effect when it was returned
+/// so that the pool worker can emit the check-in event within the originating operation's span.
+#[derive(Debug)]
+pub(super) struct CheckInRequest {
+    pub(super) connection: PooledConnection,
+    #[cfg(feature = "opentelemetry")]
+    pub(super) otel_context: opentelemetry::Context,
+    #[cfg(feature = "tracing-unstable")]
+    pub(super) tracing_span: tracing::Span,
+}
+
 impl PoolManagementRequest {
     fn unwrap_check_in(self) -> PooledConnection {
         match self {
-            PoolManagementRequest::CheckIn(conn) => *conn,
+            PoolManagementRequest::CheckIn(request) => request.connection,
             _ => panic!("tried to unwrap checkin but got {self:?}"),
         }
     }
