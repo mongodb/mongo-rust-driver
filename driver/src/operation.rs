@@ -32,8 +32,7 @@ use futures_util::FutureExt;
 use serde::{de::DeserializeOwned, Deserialize, Serialize};
 
 use crate::{
-    bson::{self, Bson, Document},
-    bson_compat::CStr,
+    bson::{self, raw::CStr, Bson, Document},
     bson_util::{self, extend_raw_document_buf},
     client::{ClusterTime, Retry, HELLO_COMMAND_NAMES, REDACTED_COMMANDS},
     cmap::{
@@ -675,7 +674,7 @@ pub(crate) fn append_options<T: Serialize + Debug>(
     options: Option<&T>,
 ) -> Result<()> {
     if let Some(options) = options {
-        let options_doc = crate::bson_compat::serialize_to_document(options)?;
+        let options_doc = crate::bson::serialize_to_document(options)?;
         doc.extend(options_doc);
     }
     Ok(())
@@ -686,7 +685,7 @@ pub(crate) fn append_options_to_raw_document<T: Serialize>(
     options: Option<&T>,
 ) -> Result<()> {
     if let Some(options) = options {
-        let options_raw_doc = crate::bson_compat::serialize_to_raw_document_buf(options)?;
+        let options_raw_doc = crate::bson::serialize_to_raw_document_buf(options)?;
         extend_raw_document_buf(doc, options_raw_doc)?;
     }
     Ok(())

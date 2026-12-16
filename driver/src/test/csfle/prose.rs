@@ -1722,6 +1722,7 @@ mod auto_encryption_keys {
 // Prose test 22. Range Explicit Encryption
 mod range_explicit_encryption {
     use super::*;
+    use crate::bson::raw::CStr;
 
     async fn range_explicit_encryption_test(
         bson_type: &str,
@@ -1835,7 +1836,7 @@ mod range_explicit_encryption {
         };
 
         // Case 2: Find encrypted range and return the maximum
-        let ckey: &crate::bson_compat::CStr = key.as_str().try_into()?;
+        let ckey: &CStr = key.as_str().try_into()?;
         let query = rawdoc! {
             "$and": [
                 { ckey: { "$gte": bson_numbers[&6].clone() } },

@@ -1,15 +1,12 @@
 use std::collections::VecDeque;
 
 use crate::{
-    bson::{Document, RawDocument, RawDocumentBuf, Timestamp},
-    bson_compat::deserialize_from_slice,
+    bson::{deserialize_from_slice, Document, RawDocument, RawDocumentBuf, Timestamp},
     error::Error,
     operation::OperationTarget,
 };
 use serde::de::DeserializeOwned;
 
-#[cfg(feature = "bson-3")]
-use crate::bson_compat::RawBsonRefExt as _;
 use crate::{
     change_stream::event::ResumeToken,
     cursor::stream::AdvanceResult,
@@ -138,7 +135,7 @@ pub(super) fn get_resume_token(
             let doc_token = doc
                 .get("_id")?
                 .ok_or_else(|| Error::from(ErrorKind::MissingResumeToken))?;
-            Some(ResumeToken(doc_token.to_raw_bson()))
+            Some(ResumeToken(doc_token.into()))
         }
         None => batch_token.cloned(),
     })

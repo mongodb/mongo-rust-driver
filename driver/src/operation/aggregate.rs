@@ -1,8 +1,12 @@
 pub(crate) mod change_stream;
 
 use crate::{
-    bson::{doc, Bson, Document},
-    bson_compat::{cstr, CStr},
+    bson::{
+        doc,
+        raw::{cstr, CStr},
+        Bson,
+        Document,
+    },
     bson_util,
     cmap::{Command, RawCommandResponse, StreamDescription},
     cursor::common::CursorSpecification,
@@ -55,7 +59,7 @@ impl BaseOperation for Aggregate {
 
     fn build(&mut self, _description: &StreamDescription) -> Result<Command> {
         let mut body = doc! {
-            crate::bson_compat::cstr_to_str(Self::NAME): target_bson(&self.target),
+            Self::NAME.as_str(): target_bson(&self.target),
             "pipeline": bson_util::to_bson_array(&self.pipeline),
             "cursor": {}
         };

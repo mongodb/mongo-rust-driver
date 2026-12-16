@@ -24,10 +24,8 @@ exclude = [
 
 [features]
 default = ["compat-3-0-0", "rustls-tls", "dns-resolver"]
-compat-3-0-0 = ["compat-3-3-0", "bson-2"]
+compat-3-0-0 = ["compat-3-3-0"]
 compat-3-3-0 = []
-bson-2 = ["dep:bson2", "mongocrypt?/bson-2"]
-bson-3 = ["dep:bson3", "mongocrypt?/bson-3"]
 sync = []
 redact-errors = []
 
@@ -61,21 +59,21 @@ zlib-compression = ["dep:flate2"]
 snappy-compression = ["dep:snap"]
 
 # Enables support for client-side field level encryption and queryable encryption.
-in-use-encryption = ["dep:mongocrypt", "dep:rayon", "dep:num_cpus"]
+in-use-encryption = ["dep:mongocrypt", "mongocrypt/bson-3", "dep:rayon", "dep:num_cpus"]
 # The in-use encryption API is stable; this is for backwards compatibility.
 in-use-encryption-unstable = ["in-use-encryption"]
 
 # Enables support for emitting tracing events.
 # The tracing API is unstable and may have backwards-incompatible changes in minor version updates.
 # TODO: pending https://github.com/tokio-rs/tracing/issues/2036 stop depending directly on log.
-tracing-unstable = ["dep:tracing", "log", "bson3?/serde_json-1", "dep:serde_json"]
+tracing-unstable = ["dep:tracing", "log", "bson/serde_json-1", "dep:serde_json"]
 
 # Backwards compatibility feature; this previously enabled Queryable Encryption text indexes, but
 # those are now GA and require no special feature flag.
 text-indexes-unstable = []
 
 # Enable support for opentelemetry instrumentation
-opentelemetry = ["dep:opentelemetry", "bson3?/serde_json-1", "dep:serde_json"]
+opentelemetry = ["dep:opentelemetry", "bson/serde_json-1", "dep:serde_json"]
 
 # Capture backtraces in errors.  This can be slow, memory intensive, and very verbose.
 error-backtrace = []
@@ -151,19 +149,10 @@ version = "1.3"
 optional = true
 default-features = false
 
-[dependencies.bson2]
-version = "2.15.0"
-git = "https://github.com/mongodb/bson-rust"
-branch = "2.15.x"
-package = "bson"
-optional = true
-
-[dependencies.bson3]
+[dependencies.bson]
 version = "3.1.0"
 git = "https://github.com/mongodb/bson-rust"
 branch = "main"
-package = "bson"
-optional = true
 features = ["serde"]
 
 [dependencies.mongocrypt]
@@ -231,11 +220,10 @@ serde-hex = "0.1.0"
 serde_path_to_error = "0.1"
 walkdir = "2"
 
-[dev-dependencies.bson3]
+[dev-dependencies.bson]
 git = "https://github.com/mongodb/bson-rust"
 branch = "main"
-package = "bson"
-version = "3.0.0"
+version = "3.1.0"
 features = ["serde", "serde_json-1"]
 
 [package.metadata.docs.rs]

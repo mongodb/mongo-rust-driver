@@ -546,8 +546,6 @@ impl Error {
                 }
             },
             ErrorKind::InvalidArgument { .. }
-            | ErrorKind::BsonDeserialization(_)
-            | ErrorKind::BsonSerialization(_)
             | ErrorKind::DnsResolve { .. }
             | ErrorKind::Io(_)
             | ErrorKind::Internal { .. }
@@ -567,7 +565,6 @@ impl Error {
             ErrorKind::ProxyConnect { .. } => {}
             #[cfg(feature = "in-use-encryption")]
             ErrorKind::Encryption(_) => {}
-            #[cfg(feature = "bson-3")]
             ErrorKind::Bson(_) => {}
         }
     }
@@ -582,39 +579,6 @@ where
     }
 }
 
-#[cfg(not(feature = "bson-3"))]
-impl From<crate::bson::de::Error> for ErrorKind {
-    fn from(err: crate::bson::de::Error) -> Self {
-        Self::BsonDeserialization(err)
-    }
-}
-
-#[cfg(not(feature = "bson-3"))]
-impl From<crate::bson::ser::Error> for ErrorKind {
-    fn from(err: crate::bson::ser::Error) -> Self {
-        Self::BsonSerialization(err)
-    }
-}
-
-#[cfg(not(feature = "bson-3"))]
-impl From<crate::bson_compat::RawError> for ErrorKind {
-    fn from(err: crate::bson_compat::RawError) -> Self {
-        Self::InvalidResponse {
-            message: err.to_string(),
-        }
-    }
-}
-
-#[cfg(not(feature = "bson-3"))]
-impl From<crate::bson::raw::ValueAccessError> for ErrorKind {
-    fn from(err: crate::bson::raw::ValueAccessError) -> Self {
-        Self::InvalidResponse {
-            message: err.to_string(),
-        }
-    }
-}
-
-#[cfg(feature = "bson-3")]
 impl From<crate::bson::error::Error> for ErrorKind {
     fn from(err: crate::bson::error::Error) -> Self {
         Self::Bson(err)
@@ -662,16 +626,7 @@ pub enum ErrorKind {
     #[non_exhaustive]
     Authentication { message: String },
 
-    /// Wrapper around `bson::de::Error`.  Unused if the `bson-3` feature is enabled.
-    #[error("{0}")]
-    BsonDeserialization(crate::bson_compat::DeError),
-
-    /// Wrapper around `bson::ser::Error`.  Unused if the `bson-3` feature is enabled.
-    #[error("{0}")]
-    BsonSerialization(crate::bson_compat::SerError),
-
     /// Wrapper around `bson::error::Error`.
-    #[cfg(feature = "bson-3")]
     #[error("{0}")]
     Bson(crate::bson::error::Error),
 
@@ -798,9 +753,6 @@ impl ErrorKind {
         match self {
             ErrorKind::InvalidArgument { .. } => "InvalidArgument",
             ErrorKind::Authentication { .. } => "Authentication",
-            ErrorKind::BsonDeserialization(..) => "BsonDeserialization",
-            ErrorKind::BsonSerialization(..) => "BsonSerialization",
-            #[cfg(feature = "bson-3")]
             ErrorKind::Bson(..) => "Bson",
             ErrorKind::InsertMany(..) => "InsertMany",
             ErrorKind::BulkWrite(..) => "BulkWrite",

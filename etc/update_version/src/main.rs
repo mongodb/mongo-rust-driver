@@ -68,13 +68,9 @@ struct Args {
     #[argh(option)]
     version: String,
 
-    /// version of the bson crate (2.x)
+    /// version of the bson crate
     #[argh(option)]
-    bson2: Option<String>,
-
-    /// version of the bson crate (3.x)
-    #[argh(option)]
-    bson3: Option<String>,
+    bson: Option<String>,
 
     /// version of the mongocrypt crate
     #[argh(option)]
@@ -118,20 +114,12 @@ fn main() {
         pending.apply(loc, &args.version);
     }
 
-    if let Some(bson2) = args.bson2 {
+    if let Some(bson) = args.bson {
         let bson_version_loc = Location::new(
             "driver/Cargo.toml",
-            r#"\[dependencies.bson2\]\nversion = "(?<target>.*?)"\n"#,
+            r#"\[dependencies.bson\]\nversion = "(?<target>.*?)"\n"#,
         );
-        pending.apply(&bson_version_loc, &bson2);
-    }
-
-    if let Some(bson3) = args.bson3 {
-        let bson_version_loc = Location::new(
-            "driver/Cargo.toml",
-            r#"\[dependencies.bson3\]\nversion = "(?<target>.*?)"\n"#,
-        );
-        pending.apply(&bson_version_loc, &bson3);
+        pending.apply(&bson_version_loc, &bson);
     }
 
     if let Some(mongocrypt) = args.mongocrypt {

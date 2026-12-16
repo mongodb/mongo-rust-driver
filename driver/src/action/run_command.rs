@@ -1,8 +1,7 @@
 use std::time::Duration;
 
-use crate::bson::{Bson, Document, RawDocumentBuf};
-
 use crate::{
+    bson::{Bson, Document, RawDocumentBuf},
     client::session::TransactionState,
     coll::options::CursorType,
     db::options::{CommandDocument, RunCommandOptions, RunCursorCommandOptions},

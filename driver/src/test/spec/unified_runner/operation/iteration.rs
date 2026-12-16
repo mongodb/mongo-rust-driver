@@ -91,7 +91,7 @@ impl TestOperation for IterateUntilDocumentOrError {
                     let mut stream = stream.lock().await;
                     match &mut *stream {
                         TestChangeStream::Event(cse) => cse.next().await.map(|res| {
-                            res.map(|ev| match crate::bson_compat::serialize_to_bson(&ev) {
+                            res.map(|ev| match crate::bson::serialize_to_bson(&ev) {
                                 Ok(Bson::Document(doc)) => doc,
                                 _ => panic!("invalid serialization result"),
                             })

@@ -109,11 +109,11 @@ impl ClientState {
             .use_need_mongo_collinfo_with_db_state()
             .enable_multiple_collinfo()?;
         if let Some(m) = &opts.schema_map {
-            builder = builder.schema_map(&crate::bson_compat::serialize_to_document(m)?)?;
+            builder = builder.schema_map(&crate::bson::serialize_to_document(m)?)?;
         }
         if let Some(m) = &opts.encrypted_fields_map {
-            builder = builder
-                .encrypted_field_config_map(&crate::bson_compat::serialize_to_document(m)?)?;
+            builder =
+                builder.encrypted_field_config_map(&crate::bson::serialize_to_document(m)?)?;
         }
         #[cfg(not(test))]
         let disable_crypt_shared = false;

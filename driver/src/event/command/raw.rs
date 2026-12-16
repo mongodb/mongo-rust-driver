@@ -1,8 +1,7 @@
 use std::time::Duration;
 
 use crate::{
-    bson::{doc, oid::ObjectId, RawDocumentBuf},
-    bson_compat::RawError,
+    bson::{doc, error::Error as BsonError, oid::ObjectId, RawDocumentBuf},
     event::command::{CommandEvent, CommandFailedEvent, CommandSucceededEvent},
 };
 
@@ -42,7 +41,7 @@ impl From<RawCommandEvent> for CommandEvent {
         match raw {
             RawCommandEvent::Started(ev) => CommandEvent::Started(CommandStartedEvent {
                 command: ev.command.try_into().unwrap_or_else(
-                    |e: RawError| doc! { "invalid command document": e.to_string() },
+                    |e: BsonError| doc! { "invalid command document": e.to_string() },
                 ),
                 db: ev.db,
                 command_name: ev.command_name,
@@ -52,10 +51,9 @@ impl From<RawCommandEvent> for CommandEvent {
             }),
             RawCommandEvent::Succeeded(ev) => CommandEvent::Succeeded(CommandSucceededEvent {
                 duration: ev.duration,
-                reply: ev
-                    .reply
-                    .try_into()
-                    .unwrap_or_else(|e: RawError| doc! { "invalid reply document": e.to_string() }),
+                reply: ev.reply.try_into().unwrap_or_else(
+                    |e: BsonError| doc! { "invalid reply document": e.to_string() },
+                ),
                 command_name: ev.command_name,
                 request_id: ev.request_id,
                 connection: ev.connection,

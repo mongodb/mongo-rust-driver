@@ -1,6 +1,9 @@
 use crate::{
-    bson::{doc, Document},
-    bson_compat::{cstr, CStr},
+    bson::{
+        doc,
+        raw::{cstr, CStr},
+        Document,
+    },
     cmap::{Command, RawCommandResponse, StreamDescription},
     collation::Collation,
     error::Result,
@@ -52,18 +55,15 @@ impl BaseOperation for Delete {
         };
 
         if let Some(ref collation) = self.collation {
-            delete.insert(
-                "collation",
-                crate::bson_compat::serialize_to_bson(&collation)?,
-            );
+            delete.insert("collation", crate::bson::serialize_to_bson(&collation)?);
         }
 
         if let Some(ref hint) = self.hint {
-            delete.insert("hint", crate::bson_compat::serialize_to_bson(&hint)?);
+            delete.insert("hint", crate::bson::serialize_to_bson(&hint)?);
         }
 
         let mut body = doc! {
-            crate::bson_compat::cstr_to_str(Self::NAME): self.target.name(),
+            Self::NAME.as_str(): self.target.name(),
             "deletes": [delete],
             "ordered": true, // command monitoring tests expect this (SPEC-1130)
         };

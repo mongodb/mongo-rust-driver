@@ -2,8 +2,6 @@
 #[cfg(test)]
 use std::convert::TryInto;
 
-#[cfg(test)]
-use crate::{bson::Bson, bson_compat::RawError};
 use crate::{
     bson::{DateTime, Document, RawBson, RawDocumentBuf, Timestamp},
     cursor::common::CursorSpecification,
@@ -47,8 +45,9 @@ impl ResumeToken {
     }
 
     #[cfg(test)]
-    pub(crate) fn parsed(self) -> std::result::Result<Bson, RawError> {
-        self.0.try_into()
+    pub(crate) fn parsed(self) -> crate::error::Result<crate::bson::Bson> {
+        let bson = self.0.try_into()?;
+        Ok(bson)
     }
 }
 

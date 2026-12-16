@@ -78,7 +78,7 @@ impl<Raw> BatchBuffer<Raw> {
     where
         V: Deserialize<'a>,
     {
-        crate::bson_compat::deserialize_from_slice(self.current().as_bytes()).map_err(Error::from)
+        crate::bson::deserialize_from_slice(self.current().as_bytes()).map_err(Error::from)
     }
 
     pub(super) fn map<G>(self, f: impl FnOnce(Raw) -> G) -> BatchBuffer<G> {

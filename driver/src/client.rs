@@ -773,7 +773,7 @@ pub(crate) struct OpSelectionInfo<'a> {
 impl<'a, T: crate::operation::Operation> From<&'a T> for OpSelectionInfo<'a> {
     fn from(op: &'a T) -> Self {
         Self {
-            name: crate::bson_compat::cstr_to_str(op.name()),
+            name: op.name().as_str(),
             override_criteria: op.override_criteria(),
         }
     }

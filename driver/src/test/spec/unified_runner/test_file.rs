@@ -8,8 +8,6 @@ use tokio::sync::oneshot;
 
 use super::{results_match, EntityMap, ExpectedEvent, ObserveEvent, Operation};
 
-#[cfg(feature = "bson-3")]
-use crate::bson_compat::RawDocumentBufExt;
 #[cfg(feature = "tracing-unstable")]
 use crate::trace;
 use crate::{
@@ -654,9 +652,9 @@ impl ExpectError {
                 ErrorKind::BulkWrite(BulkWriteError {
                     ref partial_result, ..
                 }) => {
-                    let actual_result = partial_result.as_ref().map(|result| {
-                        crate::bson_compat::serialize_to_bson(result).expect(&context)
-                    });
+                    let actual_result = partial_result
+                        .as_ref()
+                        .map(|result| crate::bson::serialize_to_bson(result).expect(&context));
                     results_match(actual_result.as_ref(), expected_result, false, None)
                         .expect(&context);
                 }
@@ -678,7 +676,7 @@ impl ExpectError {
 
             for (expected_index, expected_error) in write_errors {
                 let actual_error = actual_write_errors.get(expected_index).expect(&context);
-                let actual_error = crate::bson_compat::serialize_to_bson(&actual_error)
+                let actual_error = crate::bson::serialize_to_bson(&actual_error)
                     .map_err(|e| e.to_string())
                     .expect(&context);
                 results_match(Some(&actual_error), expected_error, true, None).expect(&context);
@@ -701,7 +699,7 @@ impl ExpectError {
             );
 
             for (actual, expected) in actual_write_concern_errors.iter().zip(write_concern_errors) {
-                let actual = crate::bson_compat::serialize_to_bson(&actual)
+                let actual = crate::bson::serialize_to_bson(&actual)
                     .map_err(|e| e.to_string())
                     .expect(&context);
                 results_match(Some(&actual), expected, true, None).expect(&context);
@@ -710,7 +708,7 @@ impl ExpectError {
 
         if let Some(ref expected) = self.error_response {
             let actual_raw = error.server_response().expect(&context);
-            let actual = actual_raw.to_document().expect(&context);
+            let actual = Document::try_from(actual_raw).expect(&context);
             results_match(Some(&actual.into()), &expected.into(), true, None).expect(&context);
         }
     }

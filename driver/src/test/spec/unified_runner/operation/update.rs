@@ -1,6 +1,5 @@
 use crate::{
-    bson::Document,
-    bson_compat::serialize_to_bson,
+    bson::{serialize_to_bson, Document},
     error::Result,
     options::{ReplaceOptions, UpdateModifications, UpdateOptions},
     test::spec::unified_runner::{

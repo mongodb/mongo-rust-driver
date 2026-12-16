@@ -80,7 +80,7 @@ async fn metadata_sent_in_handshake() {
         .unwrap()
         .clone();
     let metadata: ClientMetadata =
-        crate::bson_compat::deserialize_from_document(metadata_document).unwrap();
+        crate::bson::deserialize_from_document(metadata_document).unwrap();
 
     assert_eq!(metadata.driver.name, "mongo-rust-driver");
     assert_eq!(metadata.driver.version, env!("CARGO_PKG_VERSION"));

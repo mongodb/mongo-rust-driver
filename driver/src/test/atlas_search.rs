@@ -297,7 +297,6 @@ fn helper_output_doc() {
         },
         phrase("title", "new york").into_stage()
     );
-    #[cfg(feature = "bson-3")]
     assert_eq!(
         doc! {
             "$search": {
@@ -348,7 +347,6 @@ fn helper_output_doc() {
 fn string_or_array_forms() {
     exists("hello");
     exists("hello".to_owned());
-    #[cfg(feature = "bson-3")]
     exists(["hello", "world"]);
     exists(&["hello", "world"] as &[&str]);
     exists(&["hello".to_owned()] as &[String]);

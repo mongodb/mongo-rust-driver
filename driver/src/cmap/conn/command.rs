@@ -4,8 +4,7 @@ use serde::{de::DeserializeOwned, Deserialize, Serialize};
 
 use super::wire::{message::DocumentSequence, Message};
 use crate::{
-    bson::{Document, RawDocument, RawDocumentBuf},
-    bson_compat::{deserialize_from_slice, Utf8Lossy},
+    bson::{deserialize_from_slice, Document, RawDocument, RawDocumentBuf, Utf8Lossy},
     bson_util::get_u64_raw,
     client::{options::ServerApi, ClusterTime},
     error::{
@@ -116,7 +115,7 @@ impl Command {
         }
         .cloned();
         Self {
-            name: crate::bson_compat::cstr_to_str(op.name()).to_owned(),
+            name: op.name().as_str().to_owned(),
             target_db: target.db_name().to_owned(),
             exhaust_allowed: false,
             body,

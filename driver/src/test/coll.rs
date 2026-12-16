@@ -5,8 +5,15 @@ use serde::{de::DeserializeOwned, Deserialize, Serialize};
 use std::sync::LazyLock;
 
 use crate::{
-    bson::{doc, rawdoc, serde_helpers::HumanReadable, Bson, Document, RawDocumentBuf},
-    bson_compat::serialize_to_document,
+    bson::{
+        doc,
+        rawdoc,
+        serde_helpers::HumanReadable,
+        serialize_to_document,
+        Bson,
+        Document,
+        RawDocumentBuf,
+    },
     error::{ErrorKind, Result, WriteFailure, RETRYABLE_WRITE_ERROR},
     options::{
         Acknowledgment,
@@ -550,7 +557,7 @@ async fn delete_hint_test(options: Option<DeleteOptions>, name: &str) {
         .unwrap()
         .get("hint")
         .cloned()
-        .map(|bson| crate::bson_compat::deserialize_from_bson(bson).unwrap());
+        .map(|bson| crate::bson::deserialize_from_bson(bson).unwrap());
     let expected_hint = options.and_then(|options| options.hint);
     assert_eq!(event_hint, expected_hint);
 }
@@ -590,7 +597,7 @@ async fn find_one_and_delete_hint_test(options: Option<FindOneAndDeleteOptions>,
         .command
         .get("hint")
         .cloned()
-        .map(|bson| crate::bson_compat::deserialize_from_bson(bson).unwrap());
+        .map(|bson| crate::bson::deserialize_from_bson(bson).unwrap());
     let expected_hint = options.and_then(|options| options.hint);
     assert_eq!(event_hint, expected_hint);
 }

@@ -1,8 +1,12 @@
 use std::time::Duration;
 
 use crate::{
-    bson::{rawdoc, Bson, RawBson},
-    bson_compat::{cstr, CStr},
+    bson::{
+        raw::{cstr, CStr},
+        rawdoc,
+        Bson,
+        RawBson,
+    },
     checked::Checked,
     cmap::{conn::PinnedConnectionHandle, Command, RawCommandResponse, StreamDescription},
     cursor::common::{CursorInformation, CursorReply},

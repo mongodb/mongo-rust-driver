@@ -10,8 +10,7 @@ use tokio::sync::Mutex;
 use typed_builder::TypedBuilder;
 
 use crate::{
-    bson::{doc, rawdoc, spec::BinarySubtype, Binary, Document},
-    bson_compat::cstr,
+    bson::{doc, raw::cstr, rawdoc, spec::BinarySubtype, Binary, Document},
     client::options::{ServerAddress, ServerApi},
     cmap::{Command, Connection},
     error::{Error, Result},
@@ -755,7 +754,7 @@ async fn do_two_step_function(
         return Err(invalid_auth_response());
     }
 
-    let server_info: IdpServerInfo = crate::bson_compat::deserialize_from_slice(&response.payload)
+    let server_info: IdpServerInfo = crate::bson::deserialize_from_slice(&response.payload)
         .map_err(|_| invalid_auth_response())?;
     let idp_response = {
         let cb_context = CallbackContext {

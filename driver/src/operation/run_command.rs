@@ -1,6 +1,9 @@
 use crate::{
-    bson::{RawBsonRef, RawDocumentBuf},
-    bson_compat::{cstr, CStr},
+    bson::{
+        raw::{cstr, CStr},
+        RawBsonRef,
+        RawDocumentBuf,
+    },
     client::SESSIONS_UNSUPPORTED_COMMANDS,
     cmap::{conn::PinnedConnectionHandle, Command, RawCommandResponse, StreamDescription},
     error::{Error, Result},

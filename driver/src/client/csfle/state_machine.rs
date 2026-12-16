@@ -13,6 +13,8 @@ use tokio::{
     sync::{oneshot, Mutex},
 };
 
+#[cfg(any(feature = "aws-auth", feature = "azure-kms"))]
+use crate::bson::raw::CString;
 use crate::{
     bson::{rawdoc, Document, RawDocument, RawDocumentBuf},
     client::{csfle::options::CredentialProviders, options::ServerAddress, WeakClient},
@@ -299,15 +301,14 @@ impl CryptExecutor {
                         }
 
                         #[cfg(any(feature = "aws-auth", feature = "azure-kms"))]
-                        let prov_name: crate::bson_compat::CString =
-                            provider.as_string().try_into()?;
+                        let prov_name: CString = provider.as_string().try_into()?;
                         match provider.provider_type() {
                             KmsProviderType::Aws => {
                                 #[cfg(feature = "aws-auth")]
                                 {
-                                    use crate::client::auth::{
-                                        aws::get_aws_credentials,
-                                        Credential,
+                                    use crate::{
+                                        bson::raw::cstr,
+                                        client::auth::{aws::get_aws_credentials, Credential},
                                     };
 
                                     let mut credential = Credential::default();
@@ -326,10 +327,7 @@ impl CryptExecutor {
                                         "secretAccessKey": aws_creds.secret_access_key().to_string(),
                                     };
                                     if let Some(token) = aws_creds.session_token() {
-                                        creds.append(
-                                            crate::bson_compat::cstr!("sessionToken"),
-                                            token,
-                                        );
+                                        creds.append(cstr!("sessionToken"), token);
                                     }
                                     kms_providers.append(prov_name, creds);
                                 }
@@ -357,7 +355,7 @@ impl CryptExecutor {
                             KmsProviderType::Gcp => {
                                 #[cfg(feature = "gcp-kms")]
                                 {
-                                    use crate::runtime::HttpClient;
+                                    use crate::{bson::raw::cstr, runtime::HttpClient};
                                     use serde::Deserialize;
 
                                     #[derive(Deserialize)]
@@ -392,7 +390,7 @@ impl CryptExecutor {
                                         .await
                                         .map_err(|e| kms_error(e.to_string()))?;
                                     kms_providers.append(
-                                        crate::bson_compat::cstr!("gcp"),
+                                        cstr!("gcp"),
                                         rawdoc! { "accessToken": response.access_token },
                                     );
                                 }
