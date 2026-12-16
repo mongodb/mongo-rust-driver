@@ -7,7 +7,7 @@ use serde_with::skip_serializing_none;
 use typed_builder::TypedBuilder;
 
 use crate::{
-    bson::{Bson, Document},
+    bson::{Bson, Document, RawDocumentBuf},
     concern::{ReadConcern, WriteConcern},
     options::{Collation, CursorType},
     selection_criteria::SelectionCriteria,
@@ -358,6 +358,40 @@ pub struct ListDatabasesOptions {
 pub struct ChangeStreamPreAndPostImages {
     /// If `true`, change streams will be able to include pre- and post-images.
     pub enabled: bool,
+}
+
+/// Specifies the body of a command to be run with
+/// [`Database::run_command`](crate::Database::run_command) or
+/// [`Database::run_cursor_command`](crate::Database::run_cursor_command).
+#[derive(Clone, Debug)]
+#[non_exhaustive]
+pub enum CommandDocument {
+    /// A command specified as a [`Document`].
+    Document(Document),
+
+    /// A command specified as a [`RawDocumentBuf`].
+    Raw(RawDocumentBuf),
+}
+
+impl From<Document> for CommandDocument {
+    fn from(value: Document) -> Self {
+        Self::Document(value)
+    }
+}
+
+impl From<RawDocumentBuf> for CommandDocument {
+    fn from(value: RawDocumentBuf) -> Self {
+        Self::Raw(value)
+    }
+}
+
+impl CommandDocument {
+    pub(crate) fn into_raw(self) -> crate::error::Result<RawDocumentBuf> {
+        match self {
+            Self::Document(doc) => Ok(RawDocumentBuf::try_from(&doc)?),
+            Self::Raw(raw) => Ok(raw),
+        }
+    }
 }
 
 /// Specifies the options to a
