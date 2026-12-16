@@ -218,3 +218,18 @@ async fn srv_service_name() {
         new_hosts.into_iter().collect()
     );
 }
+
+// regression test for RUST-2562
+#[tokio::test]
+async fn shutdown_does_not_wait_for_rescan() {
+    let mut options = ClientOptions::new_srv(); // sets min ttl to 60 seconds
+    options.hosts.clone_from(&DEFAULT_HOSTS);
+    let topology = Topology::new(options).unwrap();
+    topology.watcher().clone().wait_until_initialized().await;
+
+    // give the polling monitor time to start its sleep
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    tokio::time::timeout(Duration::from_secs(5), topology.shutdown())
+        .await
+        .expect("topology shutdown should not wait for the SRV rescan interval");
+}
