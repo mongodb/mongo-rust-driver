@@ -422,18 +422,36 @@ async fn test_run_command() {
     let client = Client::for_test().await;
     let database = client.database("db");
 
-    // Test run_command with a Document
+    // Test run_command with a Document input, returning a Document
     {
         let got = database.run_command(doc! {"ping": 1}).await.unwrap();
         assert_eq!(crate::bson_util::get_int(got.get("ok").unwrap()), Some(1));
     }
 
-    // Test run_command with a RawDocumentBuf
+    // Test run_command with a RawDocumentBuf input, returning a Document
     {
         let mut cmd = RawDocumentBuf::new();
         cmd.append(cstr!("ping"), 1);
         let got = database.run_command(cmd).await.unwrap();
         assert_eq!(crate::bson_util::get_int(got.get("ok").unwrap()), Some(1));
+    }
+
+    // Test run_command with a Document input, returning a RawDocumentBuf (as_raw)
+    {
+        let got = database
+            .run_command(doc! {"ping": 1})
+            .as_raw()
+            .await
+            .unwrap();
+        assert_eq!(got.get("ok").unwrap().and_then(|ok| ok.as_f64()), Some(1.0));
+    }
+
+    // Test run_command with a RawDocumentBuf input, returning a RawDocumentBuf (as_raw)
+    {
+        let mut cmd = RawDocumentBuf::new();
+        cmd.append(cstr!("ping"), 1);
+        let got = database.run_command(cmd).as_raw().await.unwrap();
+        assert_eq!(got.get("ok").unwrap().and_then(|ok| ok.as_f64()), Some(1.0));
     }
 
     // Create a collection with a single document
@@ -445,7 +463,7 @@ async fn test_run_command() {
             .expect("should insert");
     }
 
-    // Test run_cursor_command with a Document
+    // Test run_cursor_command with a Document input, returning a Cursor
     {
         let cursor = database
             .run_cursor_command(doc! {"find": "coll", "filter": {}})
@@ -456,7 +474,7 @@ async fn test_run_command() {
         assert_eq!(v[0].as_ref().unwrap().get_str("foo").unwrap(), "bar");
     }
 
-    // Test run_cursor_command with a RawDocumentBuf
+    // Test run_cursor_command with a RawDocumentBuf input, returning a Cursor
     {
         let mut cmd = RawDocumentBuf::new();
         cmd.append(cstr!("find"), "coll");
