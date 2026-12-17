@@ -157,6 +157,7 @@ where
 impl SaslResponse {
     pub(super) fn parse(auth_mechanism: &str, response: &RawDocument) -> Result<Self> {
         validate_command_success(auth_mechanism, response)?;
+
         deserialize_from_slice(response.as_bytes())
             .map_err(|_| Error::invalid_authentication_response(auth_mechanism))
     }
