@@ -84,8 +84,7 @@ pub(crate) async fn authenticate_stream(
     .into_command()?;
 
     let response_doc = conn.send_message(command).await?;
-    let sasl_response =
-        SaslResponse::parse(GSSAPI_STR, response_doc.auth_response_body(GSSAPI_STR)?)?;
+    let sasl_response = SaslResponse::parse(GSSAPI_STR, response_doc.raw_body())?;
 
     let mut conversation_id = Some(sasl_response.conversation_id);
     let mut payload = sasl_response.payload;
@@ -109,8 +108,7 @@ pub(crate) async fn authenticate_stream(
         .into_command();
 
         let response_doc = conn.send_message(command).await?;
-        let sasl_response =
-            SaslResponse::parse(GSSAPI_STR, response_doc.auth_response_body(GSSAPI_STR)?)?;
+        let sasl_response = SaslResponse::parse(GSSAPI_STR, response_doc.raw_body())?;
 
         conversation_id = Some(sasl_response.conversation_id);
         payload = sasl_response.payload;
@@ -140,8 +138,7 @@ pub(crate) async fn authenticate_stream(
     .into_command();
 
     let response_doc = conn.send_message(command).await?;
-    let sasl_response =
-        SaslResponse::parse(GSSAPI_STR, response_doc.auth_response_body(GSSAPI_STR)?)?;
+    let sasl_response = SaslResponse::parse(GSSAPI_STR, response_doc.raw_body())?;
 
     if sasl_response.done {
         Ok(())

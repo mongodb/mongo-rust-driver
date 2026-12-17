@@ -2,26 +2,24 @@ use std::time::Duration;
 
 use crate::{
     bson::{
+        doc,
+        oid::ObjectId,
         raw::{cstr, CStr},
         rawdoc,
+        DateTime,
         RawDocumentBuf,
     },
-    error::Error,
-};
-use serde::{Deserialize, Serialize};
-use tokio::sync::broadcast;
-
-use crate::{
-    bson::{doc, oid::ObjectId, DateTime, Document},
     client::{
         options::{ServerAddress, ServerApi},
         ClusterTime,
     },
     cmap::{Command, Connection},
-    error::Result,
+    error::{Error, Result},
     sdam::{ServerType, TopologyVersion},
     selection_criteria::TagSet,
 };
+use serde::{Deserialize, Serialize};
+use tokio::sync::broadcast;
 
 /// The legacy version of the `hello` command which was deprecated in 5.0.
 /// To limit usages of the legacy name in the codebase, this constant should be used
@@ -189,7 +187,7 @@ pub(crate) struct HelloCommandResponse {
     pub sasl_supported_mechs: Option<Vec<String>>,
 
     /// The reply to speculative authentication done in the authentication handshake.
-    pub speculative_authenticate: Option<Document>,
+    pub speculative_authenticate: Option<RawDocumentBuf>,
 
     /// The maximum permitted size of a BSON object in bytes.
     pub max_bson_object_size: i64,

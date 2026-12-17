@@ -1,7 +1,7 @@
 use crate::bson::rawdoc;
 
 use crate::{
-    bson::{raw::cstr, Document},
+    bson::{raw::cstr, RawDocumentBuf},
     client::options::ServerApi,
     cmap::{Command, Connection, RawCommandResponse},
     error::{Error, Result},
@@ -51,18 +51,20 @@ pub(super) async fn authenticate_stream(
     conn: &mut Connection,
     credential: &Credential,
     server_api: Option<&ServerApi>,
-    server_first: impl Into<Option<Document>>,
+    server_first: impl Into<Option<RawDocumentBuf>>,
 ) -> Result<()> {
-    let server_response: Document = match server_first.into() {
+    let server_response: RawDocumentBuf = match server_first.into() {
         Some(_) => return Ok(()),
         None => send_client_first(conn, credential, server_api)
             .await?
-            .auth_response_body("MONGODB-X509")?,
+            .into_raw_document_buf(),
     };
 
     if server_response
         .get("ok")
-        .and_then(crate::bson_util::get_int)
+        .ok()
+        .flatten()
+        .and_then(crate::bson_util::get_int_raw)
         != Some(1)
     {
         return Err(Error::authentication_error(

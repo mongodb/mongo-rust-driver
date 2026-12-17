@@ -19,7 +19,7 @@ use tokio::sync::RwLock;
 
 use crate::{
     base64,
-    bson::{raw::cstr, Bson, Document},
+    bson::{raw::cstr, Bson, RawDocument, RawDocumentBuf},
     client::{
         auth::{
             self,
@@ -82,7 +82,7 @@ pub(crate) struct ClientAuthInfo<'a> {
 #[derive(Debug)]
 pub(crate) struct FirstRound {
     pub(crate) client_first: ClientFirst,
-    pub(crate) server_first: Document,
+    pub(crate) server_first: RawDocumentBuf,
 }
 
 impl ScramVersion {
@@ -159,7 +159,7 @@ impl ScramVersion {
 
         Ok(FirstRound {
             client_first,
-            server_first: server_first.auth_response_body("SCRAM")?,
+            server_first: server_first.into_raw_document_buf(),
         })
     }
 
@@ -185,7 +185,7 @@ impl ScramVersion {
             source,
         } = self.client_auth_info(credential)?;
 
-        let server_first = ServerFirst::parse(server_first)?;
+        let server_first = ServerFirst::parse(&server_first)?;
         server_first.validate(client_first.nonce.as_str())?;
 
         let cache_entry_key = CacheEntry {
@@ -220,7 +220,7 @@ impl ScramVersion {
         let command = client_final.to_command();
 
         let server_final_response = conn.send_message(command).await?;
-        let server_final = ServerFinal::parse(server_final_response.auth_response_body("SCRAM")?)?;
+        let server_final = ServerFinal::parse(server_final_response.raw_body())?;
         server_final.validate(salted_password.as_slice(), &client_final, self)?;
 
         if !server_final.done {
@@ -453,7 +453,7 @@ struct ServerFirst {
 }
 
 impl ServerFirst {
-    fn parse(response: Document) -> Result<Self> {
+    fn parse(response: &RawDocument) -> Result<Self> {
         let SaslResponse {
             conversation_id,
             payload,
@@ -628,7 +628,7 @@ struct ServerFinal {
 }
 
 impl ServerFinal {
-    fn parse(response: Document) -> Result<Self> {
+    fn parse(response: &RawDocument) -> Result<Self> {
         let SaslResponse {
             conversation_id,
             payload,
