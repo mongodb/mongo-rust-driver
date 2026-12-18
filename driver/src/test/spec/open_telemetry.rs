@@ -536,3 +536,97 @@ mod server_trace {
         out
     }
 }
+
+#[cfg(feature = "tracing-unstable")]
+mod log_correlation {
+    use super::*;
+    use crate::{otel::testing::LogCapture, trace::COMMAND_TRACING_EVENT_TARGET};
+
+    /// Prose Test 10: Command log messages carry their own command span
+    #[tokio::test(flavor = "multi_thread")]
+    async fn command_messages_carry_command_span() {
+        // 1. Create a MongoClient with tracing enabled, retryReads enabled, and the command log
+        //    component at debug.
+        let logs = LogCapture::new(&[COMMAND_TRACING_EVENT_TARGET]);
+        let mut options = get_client_options().await.clone();
+        let (tracing, tracing_opts) = ClientTracing::new(&ObserveTracingMessages::default());
+        options.tracing = Some(tracing_opts);
+        options.retry_reads = Some(true);
+        let client = Client::for_test()
+            .options(options)
+            .use_single_mongos()
+            .await;
+
+        // 2. Configure a failCommand fail point on find with errorCode: 91 and times: 1.
+        let _fp = client
+            .enable_fail_point(
+                FailPoint::fail_command(&["find"], FailPointMode::Times(1)).error_code(91),
+            )
+            .await
+            .unwrap();
+
+        // 3. Call find on a test collection; it fails once and succeeds on retry.
+        client
+            .database("log_correlation")
+            .collection::<Document>("test")
+            .find(doc! {})
+            .await
+            .unwrap();
+
+        // 4. Record the two find command spans under the operation span, in order. Match the four
+        //    command messages to the two attempts in emission order.
+        let spans = tracing.get_spans();
+        let op_spans: Vec<_> = spans
+            .get(&SpanId::INVALID)
+            .unwrap()
+            .iter()
+            .filter(|s| s.name.starts_with("find "))
+            .collect();
+        let &[op_span] = op_spans.as_slice() else {
+            panic!("expected 1 find operation span, got {op_spans:#?}");
+        };
+        let mut cmd_spans: Vec<_> = spans
+            .get(&op_span.span_context.span_id())
+            .map(|v| v.iter().filter(|s| s.name == "find").collect())
+            .unwrap_or_default();
+        cmd_spans.sort_by_key(|s| s.start_time);
+        let &[first_span, second_span] = cmd_spans.as_slice() else {
+            panic!("expected 2 find command spans, got {cmd_spans:#?}");
+        };
+
+        let messages: Vec<_> = logs
+            .logs()
+            .into_iter()
+            .filter(|l| l.attributes.get("commandName").map(String::as_str) == Some("find"))
+            .collect();
+        let names: Vec<_> = messages.iter().map(|m| m.message.as_str()).collect();
+        assert_eq!(
+            names,
+            [
+                "Command started",
+                "Command failed",
+                "Command started",
+                "Command succeeded"
+            ]
+        );
+
+        // 5./6. Each attempt's messages carry that attempt's command span's trace id and span id.
+        for (attempt, span) in [
+            (&messages[0..2], first_span),
+            (&messages[2..4], second_span),
+        ] {
+            let expected = (span.span_context.trace_id(), span.span_context.span_id());
+            for message in attempt {
+                assert_eq!(message.span, Some(expected), "wrong span for {message:#?}");
+            }
+        }
+
+        // 7. None of the four messages carries the operation span's id.
+        for message in &messages {
+            assert_ne!(
+                message.span.map(|(_, span_id)| span_id),
+                Some(op_span.span_context.span_id()),
+            );
+        }
+    }
+}
