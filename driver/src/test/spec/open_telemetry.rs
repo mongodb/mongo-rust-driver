@@ -779,7 +779,9 @@ mod log_correlation {
         // 7. Configure a failCommand fail point on saslContinue with closeConnection: true and an
         //    appName unique to this test.
         let app_name = "log_correlation_checkout_failure";
-        let setup_client = Client::for_test().await;
+        // On a sharded cluster the fail point only applies to the mongos it was set on, so both
+        // clients must use the same single mongos.
+        let setup_client = Client::for_test().use_single_mongos().await;
         let _fp = setup_client
             .enable_fail_point(
                 FailPoint::fail_command(&["saslContinue"], FailPointMode::Times(1))
@@ -797,7 +799,10 @@ mod log_correlation {
         options.app_name = Some(app_name.to_string());
         options.retry_reads = Some(false);
         options.heartbeat_freq = Some(Duration::from_secs(10));
-        let third_client = Client::for_test().options(options).await;
+        let third_client = Client::for_test()
+            .options(options)
+            .use_single_mongos()
+            .await;
         logs.only_client(&third_client);
 
         // 9. Perform a find on a test collection; it fails. Record its operation span.
