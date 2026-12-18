@@ -1,0 +1,91 @@
+description: "change-streams-querySettings"
+
+schemaVersion: "1.7"
+
+runOnRequirements:
+  - minServerVersion: "9.0"
+    topologies: [ replicaset, sharded ]
+    serverless: forbid
+
+createEntities:
+  - client:
+      id: &client0 client0
+      observeEvents: [ commandStartedEvent ]
+      ignoreCommandMonitoringEvents: [ killCursors ]
+      useMultipleMongoses: false
+  - database:
+      id: &database0 database0
+      client: *client0
+      databaseName: &database0Name change-stream-tests
+  - collection:
+      id: &collection0 collection0
+      database: *database0
+      collectionName: &collection0Name coll0
+
+initialData:
+  - collectionName: *collection0Name
+    databaseName: *database0Name
+    documents: []
+
+tests:
+  - description: "watch on a collection with querySettings"
+    operations:
+      - name: createChangeStream
+        object: *collection0
+        arguments:
+          pipeline: []
+          querySettings: &querySettings { queryFramework: "classic" }
+        saveResultAsEntity: changeStream0
+    expectEvents:
+      - client: *client0
+        ignoreExtraEvents: true
+        events:
+          - commandStartedEvent:
+              command:
+                aggregate: *collection0Name
+                cursor: {}
+                pipeline:
+                  - $changeStream: {}
+                querySettings: *querySettings
+              commandName: aggregate
+              databaseName: *database0Name
+
+  - description: "watch on a database with querySettings"
+    operations:
+      - name: createChangeStream
+        object: *database0
+        arguments:
+          pipeline: []
+          querySettings: *querySettings
+        saveResultAsEntity: changeStream0
+    expectEvents:
+      - client: *client0
+        ignoreExtraEvents: true
+        events:
+          - commandStartedEvent:
+              command:
+                aggregate: 1
+                cursor: {}
+                pipeline:
+                  - $changeStream: {}
+                querySettings: *querySettings
+              commandName: aggregate
+              databaseName: *database0Name
+
+  - description: "querySettings is not sent when omitted"
+    operations:
+      - name: createChangeStream
+        object: *collection0
+        arguments:
+          pipeline: []
+        saveResultAsEntity: changeStream0
+    expectEvents:
+      - client: *client0
+        ignoreExtraEvents: true
+        events:
+          - commandStartedEvent:
+              command:
+                aggregate: *collection0Name
+                querySettings: { $$exists: false }
+              commandName: aggregate
+              databaseName: *database0Name

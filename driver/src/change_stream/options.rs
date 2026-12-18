@@ -7,7 +7,7 @@ use std::time::Duration;
 use typed_builder::TypedBuilder;
 
 use crate::{
-    bson::{Bson, Timestamp},
+    bson::{Bson, Document, Timestamp},
     change_stream::event::ResumeToken,
     collation::Collation,
     concern::ReadConcern,
@@ -93,6 +93,19 @@ pub struct ChangeStreamOptions {
     /// Tags the query with an arbitrary [`Bson`] value to help trace the operation through the
     /// database profiler, currentOp and logs.
     pub comment: Option<Bson>,
+
+    /// Query settings to apply to this operation. Query settings can be used to add index hints,
+    /// define operation rejection filters, and set other fields that control how the query is
+    /// executed. These settings apply only to this operation and are not persisted on the cluster.
+    /// If persistent query settings have been configured for the operation's query shape using the
+    /// `setQuerySettings` command, the persistent settings take precedence on conflict.
+    ///
+    /// For a full list of supported fields, see the `setQuerySettings`
+    /// [command fields documentation](https://www.mongodb.com/docs/manual/reference/command/setquerysettings/#command-fields).
+    ///
+    /// Only supported by MongoDB server versions 9.0+.
+    #[serde(skip_serializing)]
+    pub query_settings: Option<Document>,
 }
 
 impl ChangeStreamOptions {
@@ -104,6 +117,7 @@ impl ChangeStreamOptions {
             .read_concern(self.read_concern.clone())
             .selection_criteria(self.selection_criteria.clone())
             .comment(self.comment.clone())
+            .query_settings(self.query_settings.clone())
             .build()
     }
 }
