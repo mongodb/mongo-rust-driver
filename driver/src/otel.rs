@@ -488,7 +488,12 @@ impl OperationTarget {
 }
 
 pub(crate) trait FutureExt: Future + Sized {
-    fn with_span(self, span: &OpSpan) -> impl Future<Output = Self::Output> {
+    fn with_op_span(self, span: &OpSpan) -> impl Future<Output = Self::Output> {
+        use opentelemetry::context::FutureExt;
+        self.with_context(span.context.clone())
+    }
+
+    fn with_cmd_span(self, span: &CmdSpan) -> impl Future<Output = Self::Output> {
         use opentelemetry::context::FutureExt;
         self.with_context(span.context.clone())
     }

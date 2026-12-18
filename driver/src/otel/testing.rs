@@ -1,4 +1,6 @@
 use std::collections::HashMap;
+#[cfg(feature = "tracing-unstable")]
+use std::sync::{Arc, Mutex};
 
 use opentelemetry::SpanId;
 use opentelemetry_sdk::trace::{
@@ -213,4 +215,164 @@ fn value_to_bson(val: &opentelemetry::Value) -> Result<Bson, String> {
         },
         _ => return Err(format!("unhandled opentelemetry value {:?}", val)),
     })
+}
+
+/// Captures the driver's log messages via a `opentelemetry-appender-tracing` bridge.
+///
+/// The subscriber is installed globally, and once per process.  Tests using it must therefore not
+/// run concurrently with each other and must not run in a process that also installs another global
+/// subscriber.
+#[cfg(feature = "tracing-unstable")]
+pub(crate) struct LogCapture {
+    state: &'static LogCaptureState,
+    /// If set, only messages from the client with this topology id are returned.
+    topology_id: Mutex<Option<String>>,
+}
+
+#[cfg(feature = "tracing-unstable")]
+struct LogCaptureState {
+    records: Arc<Mutex<Vec<opentelemetry_sdk::logs::SdkLogRecord>>>,
+    targets: Arc<std::sync::RwLock<Vec<String>>>,
+    _provider: opentelemetry_sdk::logs::SdkLoggerProvider,
+}
+
+#[cfg(feature = "tracing-unstable")]
+static LOG_CAPTURE_STATE: std::sync::LazyLock<LogCaptureState> = std::sync::LazyLock::new(|| {
+    use opentelemetry_sdk::logs::SdkLoggerProvider;
+    use tracing_subscriber::{filter::dynamic_filter_fn, layer::SubscriberExt, Layer};
+
+    let records = Arc::new(Mutex::new(Vec::new()));
+    let targets = Arc::new(std::sync::RwLock::new(Vec::<String>::new()));
+    let provider = SdkLoggerProvider::builder()
+        .with_log_processor(RecordingProcessor(records.clone()))
+        .build();
+    let filter_targets = targets.clone();
+    // The enabled targets change over time, so the filter must be re-evaluated for every event
+    // rather than having its result cached per callsite (which `filter_fn` would do).
+    let filter = dynamic_filter_fn(move |metadata, _cx| {
+        metadata.level() <= &tracing::Level::DEBUG
+            && filter_targets
+                .read()
+                .unwrap()
+                .iter()
+                .any(|t| t == metadata.target())
+    });
+    let layer = opentelemetry_appender_tracing::layer::OpenTelemetryTracingBridge::new(&provider)
+        .with_filter(filter);
+    tracing::subscriber::set_global_default(tracing_subscriber::registry().with(layer))
+        .expect("setting global default tracing subscriber failed");
+    LogCaptureState {
+        records,
+        targets,
+        _provider: provider,
+    }
+});
+
+#[cfg(feature = "tracing-unstable")]
+#[derive(Debug, Clone)]
+pub(crate) struct CapturedLog {
+    pub(crate) message: String,
+    pub(crate) attributes: HashMap<String, String>,
+    pub(crate) span: Option<(opentelemetry::TraceId, SpanId)>,
+}
+
+#[cfg(feature = "tracing-unstable")]
+impl LogCapture {
+    /// Start capturing messages for the given tracing targets at `debug` level, discarding
+    /// anything captured previously.
+    pub(crate) fn new(targets: &[&str]) -> Self {
+        let state = &*LOG_CAPTURE_STATE;
+        state.records.lock().unwrap().clear();
+        *state.targets.write().unwrap() = targets.iter().map(|t| t.to_string()).collect();
+        Self {
+            state,
+            topology_id: Mutex::new(None),
+        }
+    }
+
+    /// Restrict the returned logs to those from the given client.
+    pub(crate) fn only_client(&self, client: &crate::Client) {
+        *self.topology_id.lock().unwrap() = Some(client.topology().id.to_hex());
+    }
+
+    /// Discard everything captured so far.
+    pub(crate) fn clear(&self) {
+        self.state.records.lock().unwrap().clear();
+    }
+
+    /// Polls until `done` returns true for the captured logs, or the timeout elapses; returns the
+    /// captured logs either way.
+    pub(crate) async fn wait_for(
+        &self,
+        timeout: std::time::Duration,
+        done: impl Fn(&[CapturedLog]) -> bool,
+    ) -> Vec<CapturedLog> {
+        let deadline = std::time::Instant::now() + timeout;
+        loop {
+            let logs = self.logs();
+            if done(&logs) || std::time::Instant::now() >= deadline {
+                return logs;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        }
+    }
+
+    pub(crate) fn logs(&self) -> Vec<CapturedLog> {
+        use opentelemetry::logs::AnyValue;
+        let to_string = |v: &AnyValue| match v {
+            AnyValue::String(s) => s.as_str().to_owned(),
+            other => format!("{other:?}"),
+        };
+        let records = self.state.records.lock().unwrap().clone();
+        let topology_id = self.topology_id.lock().unwrap().clone();
+        records
+            .into_iter()
+            .map(|record| CapturedLog {
+                message: record.body().map(to_string).unwrap_or_default(),
+                attributes: record
+                    .attributes_iter()
+                    .map(|(k, v)| (k.as_str().to_owned(), to_string(v)))
+                    .collect(),
+                span: record.trace_context().map(|tc| (tc.trace_id, tc.span_id)),
+            })
+            .filter(|log| {
+                topology_id
+                    .as_ref()
+                    .is_none_or(|id| log.attributes.get("topologyId") == Some(id))
+            })
+            .collect()
+    }
+}
+
+#[cfg(feature = "tracing-unstable")]
+#[derive(Debug)]
+struct RecordingProcessor(Arc<Mutex<Vec<opentelemetry_sdk::logs::SdkLogRecord>>>);
+
+#[cfg(feature = "tracing-unstable")]
+impl opentelemetry_sdk::logs::LogProcessor for RecordingProcessor {
+    fn emit(
+        &self,
+        record: &mut opentelemetry_sdk::logs::SdkLogRecord,
+        _instrumentation: &opentelemetry::InstrumentationScope,
+    ) {
+        self.0.lock().unwrap().push(record.clone());
+    }
+
+    fn force_flush(&self) -> opentelemetry_sdk::error::OTelSdkResult {
+        Ok(())
+    }
+
+    fn shutdown_with_timeout(
+        &self,
+        _timeout: std::time::Duration,
+    ) -> opentelemetry_sdk::error::OTelSdkResult {
+        Ok(())
+    }
+}
+
+#[cfg(feature = "tracing-unstable")]
+impl Drop for LogCapture {
+    fn drop(&mut self) {
+        self.state.targets.write().unwrap().clear();
+    }
 }

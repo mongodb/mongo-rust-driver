@@ -337,7 +337,7 @@ impl Client {
         };
         let result = self
             .execute_operation_with_details_inner(op, context)
-            .with_span(&span)
+            .with_op_span(&span)
             .await;
         span.record_operation_result::<T>(&result);
 
@@ -664,130 +664,139 @@ impl Client {
                 cmd_attrs,
             );
 
-            self.emit_command_event(|| {
-                let command_body = if should_redact {
-                    RawDocumentBuf::new()
-                } else {
-                    message.get_raw_command_document()
-                };
-                RawCommandEvent::Started(RawCommandStartedEvent {
-                    command: command_body,
-                    db: target_db.clone(),
-                    command_name: cmd_name.clone(),
-                    request_id,
-                    connection: connection_info.clone(),
-                    service_id,
-                })
-            })
-            .await;
-
-            let start_time = Instant::now();
-            let command_result = match connection.send_message(message).await {
-                Ok(response) => {
-                    match self
-                        .parse_response(
-                            op,
-                            context.session.as_ref_mut_option(),
-                            connection.is_sharded()?,
-                            &response,
-                        )
-                        .await
-                    {
-                        Ok(()) => Ok(response),
-                        Err(error) => Err(error.with_server_response(&response)),
-                    }
-                }
-                Err(err) => Err(err),
-            };
-
-            let duration = start_time.elapsed();
-
-            let result = match command_result {
-                Err(mut err) => {
-                    self.emit_command_event(|| {
-                        let mut err = err.clone();
-                        if should_redact {
-                            err.redact();
-                        }
-
-                        RawCommandEvent::Failed(CommandFailedEvent {
-                            duration,
-                            command_name: cmd_name.clone(),
-                            failure: err,
-                            request_id,
-                            connection: connection_info.clone(),
-                            service_id,
-                        })
+            let command_future = async {
+                self.emit_command_event(|| {
+                    let command_body = if should_redact {
+                        RawDocumentBuf::new()
+                    } else {
+                        message.get_raw_command_document()
+                    };
+                    RawCommandEvent::Started(RawCommandStartedEvent {
+                        command: command_body,
+                        db: target_db.clone(),
+                        command_name: cmd_name.clone(),
+                        request_id,
+                        connection: connection_info.clone(),
+                        service_id,
                     })
-                    .await;
+                })
+                .await;
 
-                    if let Some(session) = context.session.as_ref_mut_option() {
-                        if err.is_network_error() {
-                            session.mark_dirty();
+                let start_time = Instant::now();
+                let command_result = match connection.send_message(message).await {
+                    Ok(response) => {
+                        match self
+                            .parse_response(
+                                op,
+                                context.session.as_ref_mut_option(),
+                                connection.is_sharded()?,
+                                &response,
+                            )
+                            .await
+                        {
+                            Ok(()) => Ok(response),
+                            Err(error) => Err(error.with_server_response(&response)),
                         }
                     }
+                    Err(err) => Err(err),
+                };
 
-                    err.add_labels_and_update_pin(
-                        retryability,
-                        context.session.as_ref_mut_option(),
-                    );
-                    op.handle_error(err)
-                }
-                Ok(response) => {
-                    self.emit_command_event(|| {
-                        let reply = if should_redact {
-                            RawDocumentBuf::new()
-                        } else {
-                            response.raw_body().to_owned()
+                let duration = start_time.elapsed();
+
+                match command_result {
+                    Err(mut err) => {
+                        self.emit_command_event(|| {
+                            let mut err = err.clone();
+                            if should_redact {
+                                err.redact();
+                            }
+
+                            RawCommandEvent::Failed(CommandFailedEvent {
+                                duration,
+                                command_name: cmd_name.clone(),
+                                failure: err,
+                                request_id,
+                                connection: connection_info.clone(),
+                                service_id,
+                            })
+                        })
+                        .await;
+
+                        if let Some(session) = context.session.as_ref_mut_option() {
+                            if err.is_network_error() {
+                                session.mark_dirty();
+                            }
+                        }
+
+                        err.add_labels_and_update_pin(
+                            retryability,
+                            context.session.as_ref_mut_option(),
+                        );
+                        op.handle_error(err)
+                    }
+                    Ok(response) => {
+                        self.emit_command_event(|| {
+                            let reply = if should_redact {
+                                RawDocumentBuf::new()
+                            } else {
+                                response.raw_body().to_owned()
+                            };
+
+                            RawCommandEvent::Succeeded(RawCommandSucceededEvent {
+                                duration,
+                                reply,
+                                command_name: cmd_name.clone(),
+                                request_id,
+                                connection: connection_info.clone(),
+                                service_id,
+                            })
+                        })
+                        .await;
+
+                        #[cfg(feature = "in-use-encryption")]
+                        let response = {
+                            let guard = self.inner.csfle.read().await;
+                            if let Some(ref csfle) = *guard {
+                                let new_body =
+                                    self.auto_decrypt(csfle, response.raw_body()).await?;
+                                RawCommandResponse::new_raw(response.source, new_body)
+                            } else {
+                                response
+                            }
                         };
 
-                        RawCommandEvent::Succeeded(RawCommandSucceededEvent {
-                            duration,
-                            reply,
-                            command_name: cmd_name.clone(),
-                            request_id,
-                            connection: connection_info.clone(),
-                            service_id,
-                        })
-                    })
-                    .await;
+                        let resp_context = ResponseContext {
+                            connection,
+                            session: context.session.as_ref_mut_option(),
+                            effective_criteria: effective_criteria.clone(),
+                        };
 
-                    #[cfg(feature = "in-use-encryption")]
-                    let response = {
-                        let guard = self.inner.csfle.read().await;
-                        if let Some(ref csfle) = *guard {
-                            let new_body = self.auto_decrypt(csfle, response.raw_body()).await?;
-                            RawCommandResponse::new_raw(response.source, new_body)
-                        } else {
-                            response
-                        }
-                    };
-
-                    let resp_context = ResponseContext {
-                        connection,
-                        session: context.session.as_ref_mut_option(),
-                        effective_criteria: effective_criteria.clone(),
-                    };
-
-                    let handle_result = match Op::ZERO_COPY {
-                        true => op.handle_response(Cow::Owned(response), resp_context).await,
-                        false => op
-                            .handle_response(Cow::Borrowed(&response), resp_context)
-                            .await
-                            .map_err(|e| e.with_server_response(&response)),
-                    };
-                    match handle_result {
-                        Ok(op_out) => Ok(op_out),
-                        Err(mut err) => {
-                            err.add_labels_and_update_pin(
-                                retryability,
-                                context.session.as_ref_mut_option(),
-                            );
-                            Err(err)
+                        let handle_result = match Op::ZERO_COPY {
+                            true => op.handle_response(Cow::Owned(response), resp_context).await,
+                            false => op
+                                .handle_response(Cow::Borrowed(&response), resp_context)
+                                .await
+                                .map_err(|e| e.with_server_response(&response)),
+                        };
+                        match handle_result {
+                            Ok(op_out) => Ok(op_out),
+                            Err(mut err) => {
+                                err.add_labels_and_update_pin(
+                                    retryability,
+                                    context.session.as_ref_mut_option(),
+                                );
+                                Err(err)
+                            }
                         }
                     }
                 }
             };
+            #[cfg(feature = "opentelemetry")]
+            let command_future = {
+                use crate::otel::FutureExt as _;
+                command_future.with_cmd_span(&span)
+            };
+            let result = command_future.await;
             #[cfg(feature = "opentelemetry")]
             span.record_command_result::<Op>(&result);
 
