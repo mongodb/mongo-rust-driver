@@ -640,7 +640,7 @@ impl ClientFirst {
         })
     }
 
-    pub(crate) fn into_first_round(self, server_first: Document) -> FirstRound {
+    pub(crate) fn into_first_round(self, server_first: RawDocumentBuf) -> FirstRound {
         match self {
             Self::Scram(version, client_first) => FirstRound::Scram(
                 version,
@@ -660,8 +660,8 @@ impl ClientFirst {
 #[derive(Debug)]
 pub(crate) enum FirstRound {
     Scram(ScramVersion, scram::FirstRound),
-    X509(Document),
-    Oidc(Document),
+    X509(RawDocumentBuf),
+    Oidc(RawDocumentBuf),
 }
 
 pub(crate) fn generate_nonce_bytes() -> [u8; 32] {

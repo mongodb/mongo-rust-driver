@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use serde::{de::DeserializeOwned, Deserialize, Serialize};
+use serde::{Deserialize, Serialize};
 
 use super::wire::{message::DocumentSequence, Message};
 use crate::{
@@ -314,15 +314,6 @@ impl RawCommandResponse {
 
     pub(crate) fn as_bytes(&self) -> &[u8] {
         self.raw.as_bytes()
-    }
-
-    /// Deserialize the body of this response, returning an authentication error if it fails.
-    pub(crate) fn auth_response_body<T: DeserializeOwned>(
-        &self,
-        mechanism_name: &str,
-    ) -> Result<T> {
-        self.body()
-            .map_err(|_| Error::invalid_authentication_response(mechanism_name))
     }
 
     pub(crate) fn into_hello_reply(self) -> Result<HelloReply> {

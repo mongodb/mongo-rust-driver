@@ -1,7 +1,16 @@
-use crate::bson::{rawdoc, RawBson};
+use serde::Deserialize;
 
 use crate::{
-    bson::{raw::cstr, spec::BinarySubtype, Binary, Bson, Document},
+    bson::{
+        deserialize_from_slice,
+        raw::cstr,
+        rawdoc,
+        spec::BinarySubtype,
+        Binary,
+        Bson,
+        RawBson,
+        RawDocument,
+    },
     bson_util,
     client::{auth::AuthMechanism, options::ServerApi},
     cmap::Command,
@@ -95,20 +104,22 @@ impl SaslContinue {
 }
 
 /// Validates that a `saslStart` or `saslContinue` command response is successful.
-fn validate_command_success(auth_mechanism: &str, response: &Document) -> Result<()> {
-    let ok = match response.get("ok") {
+fn validate_command_success(auth_mechanism: &str, response: &RawDocument) -> Result<()> {
+    let ok = match response
+        .get("ok")
+        .map_err(|_| Error::invalid_authentication_response(auth_mechanism))?
+    {
         Some(ok) => ok,
         None => return Ok(()),
     };
 
-    match bson_util::get_int(ok) {
+    match bson_util::get_int_raw(ok) {
         Some(1) => Ok(()),
         Some(_) => {
-            let source = crate::bson::deserialize_from_bson::<CommandResponse<CommandErrorBody>>(
-                Bson::Document(response.clone()),
-            )
-            .map(|cmd_resp| cmd_resp.body.into())
-            .ok();
+            let source =
+                deserialize_from_slice::<CommandResponse<CommandErrorBody>>(response.as_bytes())
+                    .map(|cmd_resp| cmd_resp.body.into())
+                    .ok();
             Err(Error::authentication_error(
                 auth_mechanism,
                 response
@@ -122,38 +133,32 @@ fn validate_command_success(auth_mechanism: &str, response: &Document) -> Result
 }
 
 /// Encapsulates the parsing of the response to a `saslStart` or `saslContinue` command.
-#[derive(Debug)]
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub(super) struct SaslResponse {
     pub(super) conversation_id: Bson,
     pub(super) done: bool,
+    #[serde(deserialize_with = "deserialize_generic_binary")]
     pub(super) payload: Vec<u8>,
 }
 
+/// Deserializes a BSON binary value into its bytes.
+fn deserialize_generic_binary<'de, D>(deserializer: D) -> std::result::Result<Vec<u8>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let binary = Binary::deserialize(deserializer)?;
+    if binary.subtype != BinarySubtype::Generic {
+        return Err(serde::de::Error::custom("expected generic binary subtype"));
+    }
+    Ok(binary.bytes)
+}
+
 impl SaslResponse {
-    pub(super) fn parse(auth_mechanism: &str, mut response: Document) -> Result<Self> {
-        validate_command_success(auth_mechanism, &response)?;
+    pub(super) fn parse(auth_mechanism: &str, response: &RawDocument) -> Result<Self> {
+        validate_command_success(auth_mechanism, response)?;
 
-        let conversation_id = response
-            .remove("conversationId")
-            .ok_or_else(|| Error::invalid_authentication_response(auth_mechanism))?;
-        let done = response
-            .remove("done")
-            .and_then(|b| b.as_bool())
-            .ok_or_else(|| Error::invalid_authentication_response(auth_mechanism))?;
-        let payload = response
-            .remove("payload")
-            .and_then(|b| match b {
-                Bson::Binary(binary) if binary.subtype == BinarySubtype::Generic => {
-                    Some(binary.bytes)
-                }
-                _ => None,
-            })
-            .ok_or_else(|| Error::invalid_authentication_response(auth_mechanism))?;
-
-        Ok(SaslResponse {
-            conversation_id,
-            done,
-            payload,
-        })
+        deserialize_from_slice(response.as_bytes())
+            .map_err(|_| Error::invalid_authentication_response(auth_mechanism))
     }
 }

@@ -10,7 +10,7 @@ use tokio::sync::Mutex;
 use typed_builder::TypedBuilder;
 
 use crate::{
-    bson::{doc, raw::cstr, rawdoc, spec::BinarySubtype, Binary, Document},
+    bson::{doc, raw::cstr, rawdoc, spec::BinarySubtype, Binary, Document, RawDocumentBuf},
     client::options::{ServerAddress, ServerApi},
     cmap::{Command, Connection},
     error::{Error, Result},
@@ -638,7 +638,7 @@ pub(crate) async fn authenticate_stream(
     conn: &mut Connection,
     credential: &Credential,
     server_api: Option<&ServerApi>,
-    server_first: impl Into<Option<Document>>,
+    server_first: impl Into<Option<RawDocumentBuf>>,
 ) -> Result<()> {
     // We need to hold the lock for the entire function so that multiple functions
     // are not called during an authentication race, and so that token_gen_id on the Connection
@@ -977,10 +977,7 @@ async fn send_sasl_command(
     command: crate::cmap::Command,
 ) -> Result<SaslResponse> {
     let response = conn.send_message(command).await?;
-    SaslResponse::parse(
-        MONGODB_OIDC_STR,
-        response.auth_response_body(MONGODB_OIDC_STR)?,
-    )
+    SaslResponse::parse(MONGODB_OIDC_STR, response.raw_body())
 }
 
 pub(super) fn validate_credential(credential: &Credential) -> Result<()> {

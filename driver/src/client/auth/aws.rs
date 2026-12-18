@@ -13,7 +13,7 @@ use time::{
 
 use crate::{
     base64,
-    bson::{doc, spec::BinarySubtype, Binary, Bson, Document},
+    bson::{doc, spec::BinarySubtype, Binary, Bson, Document, RawDocument},
     client::{
         auth::{
             self,
@@ -66,7 +66,7 @@ pub(super) async fn authenticate_stream(
 
     let server_first_response = conn.send_message(client_first).await?;
 
-    let server_first = ServerFirst::parse(server_first_response.auth_response_body(MECH_NAME)?)?;
+    let server_first = ServerFirst::parse(server_first_response.raw_body())?;
     server_first.validate(&nonce)?;
 
     let credentials = get_aws_credentials(credential).await?;
@@ -91,10 +91,7 @@ pub(super) async fn authenticate_stream(
     let client_second = sasl_continue.into_command();
 
     let server_second_response = conn.send_message(client_second).await?;
-    let server_second = SaslResponse::parse(
-        MECH_NAME,
-        server_second_response.auth_response_body(MECH_NAME)?,
-    )?;
+    let server_second = SaslResponse::parse(MECH_NAME, server_second_response.raw_body())?;
 
     if server_second.conversation_id != server_first.conversation_id {
         return Err(Error::invalid_authentication_response(MECH_NAME));
@@ -297,7 +294,7 @@ struct ServerFirstPayload {
 
 impl ServerFirst {
     /// Parses the response of the `saslStart` command.
-    fn parse(response: Document) -> Result<Self> {
+    fn parse(response: &RawDocument) -> Result<Self> {
         let SaslResponse {
             conversation_id,
             payload,

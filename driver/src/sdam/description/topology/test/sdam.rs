@@ -5,7 +5,7 @@ use serde::Deserialize;
 use super::TestSdamEvent;
 
 use crate::{
-    bson::{doc, oid::ObjectId, Document},
+    bson::{doc, oid::ObjectId, Document, RawDocumentBuf},
     client::Client,
     cmap::{conn::ConnectionGeneration, PoolGeneration},
     error::{CommandError, Error, ErrorKind, InsertManyError},
@@ -120,7 +120,9 @@ impl From<TestHelloCommandResponse> for HelloCommandResponse {
             election_id: test.election_id,
             primary: test.primary,
             sasl_supported_mechs: test.sasl_supported_mechs,
-            speculative_authenticate: test.speculative_authenticate,
+            speculative_authenticate: test
+                .speculative_authenticate
+                .map(|doc| RawDocumentBuf::try_from(&doc).unwrap()),
             max_bson_object_size: test.max_bson_object_size.unwrap_or(1234),
             max_write_batch_size: Some(test.max_write_batch_size.unwrap_or(1234)),
             service_id: test.service_id,
