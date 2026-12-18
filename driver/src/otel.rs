@@ -136,11 +136,14 @@ impl Client {
             .unwrap_or_else(Context::current);
         let span = builder.start_with_context(self.tracer(), &parent);
         if !span.span_context().is_valid() {
-            return OpSpan::new(parent, false);
+            return OpSpan {
+                context: parent,
+                enabled: false,
+            };
         }
         let enabled = span.is_recording();
         let context = parent.with_span(span);
-        OpSpan::new(context, enabled)
+        OpSpan { context, enabled }
     }
 
     pub(crate) fn start_command_span(
@@ -153,7 +156,10 @@ impl Client {
     ) -> CmdSpan {
         let op = op.otel();
         if !self.options().otel_enabled() || cmd_attrs.should_redact {
-            return CmdSpan::new(Context::current(), false);
+            return CmdSpan {
+                context: Context::current(),
+                enabled: false,
+            };
         }
         let otel_driver_conn_id: i64 = conn_info.id.into();
         let mut attrs = common_attrs(op);
@@ -193,7 +199,10 @@ impl Client {
             .with_attributes(attrs)
             .start(self.tracer());
         if !span.span_context().is_valid() {
-            return CmdSpan::new(Context::current(), false);
+            return CmdSpan {
+                context: Context::current(),
+                enabled: false,
+            };
         }
         let enabled = span.is_recording();
         if enabled {
@@ -208,7 +217,10 @@ impl Client {
                 ));
             }
         }
-        let out = CmdSpan::new(Context::current_with_span(span), enabled);
+        let out = CmdSpan {
+            context: Context::current_with_span(span),
+            enabled,
+        };
         if stream_desc.max_wire_version.is_some_and(|v| v >= 29) {
             message.telemetry = out
                 .traceparent()
@@ -241,21 +253,13 @@ impl Client {
 pub(crate) struct OpSpan {
     context: Context,
     enabled: bool,
-    #[cfg(feature = "tracing-unstable")]
-    tracing_span: tracing::Span,
 }
 
 impl OpSpan {
     pub(crate) fn disabled() -> Self {
-        Self::new(Context::current(), false)
-    }
-
-    fn new(context: Context, enabled: bool) -> Self {
         Self {
-            context,
-            enabled,
-            #[cfg(feature = "tracing-unstable")]
-            tracing_span: placeholder_span(enabled, "mongodb.operation"),
+            context: Context::current(),
+            enabled: false,
         }
     }
 
@@ -278,20 +282,9 @@ impl OpSpan {
 pub(crate) struct CmdSpan {
     context: Context,
     enabled: bool,
-    #[cfg(feature = "tracing-unstable")]
-    tracing_span: tracing::Span,
 }
 
 impl CmdSpan {
-    fn new(context: Context, enabled: bool) -> Self {
-        Self {
-            context,
-            enabled,
-            #[cfg(feature = "tracing-unstable")]
-            tracing_span: placeholder_span(enabled, "mongodb.command"),
-        }
-    }
-
     pub(crate) fn record_command_result<Op: Operation>(&self, result: &Result<Op::O>) {
         if !self.enabled {
             return;
@@ -494,37 +487,15 @@ impl OperationTarget {
     }
 }
 
-/// Creates a `tracing` span that stands in for an OpenTelemetry span, so that log events emitted
-/// while it is entered can be associated with it by tracing/OpenTelemetry bridges.  It is not
-/// itself intended to be exported.
-#[cfg(feature = "tracing-unstable")]
-fn placeholder_span(enabled: bool, name: &'static str) -> tracing::Span {
-    if !enabled {
-        return tracing::Span::none();
-    }
-    match name {
-        "mongodb.command" => tracing::trace_span!(target: "mongodb::otel", "mongodb.command"),
-        _ => tracing::trace_span!(target: "mongodb::otel", "mongodb.operation"),
-    }
-}
-
 pub(crate) trait FutureExt: Future + Sized {
-    fn with_span(self, span: &OpSpan) -> impl Future<Output = Self::Output> {
+    fn with_op_span(self, span: &OpSpan) -> impl Future<Output = Self::Output> {
         use opentelemetry::context::FutureExt;
-        #[cfg(feature = "tracing-unstable")]
-        let this = tracing::Instrument::instrument(self, span.tracing_span.clone());
-        #[cfg(not(feature = "tracing-unstable"))]
-        let this = self;
-        this.with_context(span.context.clone())
+        self.with_context(span.context.clone())
     }
 
     fn with_cmd_span(self, span: &CmdSpan) -> impl Future<Output = Self::Output> {
         use opentelemetry::context::FutureExt;
-        #[cfg(feature = "tracing-unstable")]
-        let this = tracing::Instrument::instrument(self, span.tracing_span.clone());
-        #[cfg(not(feature = "tracing-unstable"))]
-        let this = self;
-        this.with_context(span.context.clone())
+        self.with_context(span.context.clone())
     }
 }
 

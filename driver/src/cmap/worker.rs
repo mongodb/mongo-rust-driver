@@ -329,8 +329,6 @@ impl ConnectionPoolWorker {
                         let request = *request;
                         #[cfg(feature = "opentelemetry")]
                         let _otel_guard = request.otel_context.attach();
-                        #[cfg(feature = "tracing-unstable")]
-                        let _span_guard = request.tracing_span.enter();
                         self.check_in(request.connection);
                     }
                     PoolManagementRequest::Clear {

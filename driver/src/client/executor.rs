@@ -337,7 +337,7 @@ impl Client {
         };
         let result = self
             .execute_operation_with_details_inner(op, context)
-            .with_span(&span)
+            .with_op_span(&span)
             .await;
         span.record_operation_result::<T>(&result);
 

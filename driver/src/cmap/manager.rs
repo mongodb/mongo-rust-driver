@@ -68,8 +68,6 @@ impl PoolManager {
                     connection,
                     #[cfg(feature = "opentelemetry")]
                     otel_context: opentelemetry::Context::current(),
-                    #[cfg(feature = "tracing-unstable")]
-                    tracing_span: tracing::Span::current(),
                 })))
         {
             let conn = request.0.unwrap_check_in();
@@ -145,8 +143,6 @@ pub(super) struct CheckInRequest {
     pub(super) connection: PooledConnection,
     #[cfg(feature = "opentelemetry")]
     pub(super) otel_context: opentelemetry::Context,
-    #[cfg(feature = "tracing-unstable")]
-    pub(super) tracing_span: tracing::Span,
 }
 
 impl PoolManagementRequest {
