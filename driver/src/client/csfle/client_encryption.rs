@@ -6,7 +6,8 @@ mod encrypt;
 use std::{fmt, sync::Arc, time::Duration};
 
 use mongocrypt::{ctx::KmsProvider, Crypt};
-use serde::{Deserialize, Serialize};
+use mongodb_internal_macros::TestDeserialize;
+use serde::Serialize;
 use tokio::io::{AsyncRead, AsyncWrite};
 use typed_builder::TypedBuilder;
 
@@ -298,7 +299,7 @@ impl ClientEncryptionBuilder {
 }
 
 /// A KMS-specific key used to encrypt data keys.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, TestDeserialize)]
 #[serde(untagged)]
 #[non_exhaustive]
 #[allow(missing_docs)]
@@ -312,7 +313,7 @@ pub enum MasterKey {
 
 /// An AWS master key.
 #[serde_with::skip_serializing_none]
-#[derive(Debug, Clone, Serialize, Deserialize, TypedBuilder)]
+#[derive(Debug, Clone, Serialize, TestDeserialize, TypedBuilder)]
 #[builder(field_defaults(default, setter(into)))]
 #[serde(rename_all = "camelCase")]
 #[non_exhaustive]
@@ -341,7 +342,7 @@ impl From<AwsMasterKey> for MasterKey {
 
 /// An Azure master key.
 #[serde_with::skip_serializing_none]
-#[derive(Debug, Clone, Serialize, Deserialize, TypedBuilder)]
+#[derive(Debug, Clone, Serialize, TestDeserialize, TypedBuilder)]
 #[builder(field_defaults(default, setter(into)))]
 #[serde(rename_all = "camelCase")]
 #[non_exhaustive]
@@ -369,7 +370,7 @@ impl From<AzureMasterKey> for MasterKey {
 
 /// A GCP master key.
 #[serde_with::skip_serializing_none]
-#[derive(Debug, Clone, Serialize, Deserialize, TypedBuilder)]
+#[derive(Debug, Clone, Serialize, TestDeserialize, TypedBuilder)]
 #[builder(field_defaults(default, setter(into)))]
 #[serde(rename_all = "camelCase")]
 #[non_exhaustive]
@@ -406,7 +407,7 @@ impl From<GcpMasterKey> for MasterKey {
 
 /// A local master key.
 #[serde_with::skip_serializing_none]
-#[derive(Debug, Clone, Serialize, Deserialize, TypedBuilder)]
+#[derive(Debug, Clone, Serialize, TestDeserialize, TypedBuilder)]
 #[builder(field_defaults(default, setter(into)))]
 #[serde(rename_all = "camelCase")]
 #[non_exhaustive]
@@ -425,7 +426,7 @@ impl From<LocalMasterKey> for MasterKey {
 
 /// A KMIP master key.
 #[serde_with::skip_serializing_none]
-#[derive(Debug, Clone, Serialize, Deserialize, TypedBuilder)]
+#[derive(Debug, Clone, Serialize, TestDeserialize, TypedBuilder)]
 #[builder(field_defaults(default, setter(into)))]
 #[serde(rename_all = "camelCase")]
 #[non_exhaustive]

@@ -5,9 +5,9 @@ use std::time::Duration;
 
 #[cfg(feature = "tracing-unstable")]
 use derive_where::derive_where;
-use serde::{Deserialize, Serialize};
+use mongodb_internal_macros::{TestDeserialize, TestSerialize};
 
-use crate::{bson::oid::ObjectId, options::ServerAddress, serde_util};
+use crate::{bson::oid::ObjectId, options::ServerAddress};
 
 #[cfg(feature = "tracing-unstable")]
 use crate::trace::{
@@ -19,6 +19,7 @@ use crate::trace::{
 
 use super::EventHandler;
 
+#[cfg(test)]
 /// We implement `Deserialize` for all of the event types so that we can more easily parse the CMAP
 /// spec tests. However, we have no need to parse the address field from the JSON files (if it's
 /// even present). To facilitate populating the address field with an empty value when
@@ -32,7 +33,7 @@ fn empty_address() -> ServerAddress {
 }
 
 /// Event emitted when a connection pool is created.
-#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+#[derive(Clone, Debug, TestDeserialize, PartialEq, TestSerialize)]
 #[non_exhaustive]
 pub struct PoolCreatedEvent {
     /// The address of the server that the pool's connections will connect to.
@@ -46,7 +47,7 @@ pub struct PoolCreatedEvent {
 
 /// Contains the options for creating a connection pool. While these options are specified at the
 /// client-level, `ConnectionPoolOptions` is exposed for the purpose of CMAP event handling.
-#[derive(Clone, Default, Deserialize, Debug, PartialEq, Serialize)]
+#[derive(Clone, Default, TestDeserialize, Debug, PartialEq, TestSerialize)]
 #[serde(rename_all = "camelCase")]
 #[non_exhaustive]
 pub struct ConnectionPoolOptions {
@@ -56,7 +57,7 @@ pub struct ConnectionPoolOptions {
     /// The default is that connections will not be closed due to being idle.
     #[serde(rename = "maxIdleTimeMS")]
     #[serde(default)]
-    #[serde(deserialize_with = "serde_util::deserialize_duration_option_from_u64_millis")]
+    #[serde(deserialize_with = "crate::serde_util::deserialize_duration_option_from_u64_millis")]
     pub max_idle_time: Option<Duration>,
 
     /// The maximum number of connections that the pool can have at a given time. This includes
@@ -74,7 +75,7 @@ pub struct ConnectionPoolOptions {
 }
 
 /// Event emitted when a connection pool becomes ready.
-#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+#[derive(Clone, Debug, TestDeserialize, PartialEq, TestSerialize)]
 #[non_exhaustive]
 pub struct PoolReadyEvent {
     /// The address of the server that the pool's connections will connect to.
@@ -84,7 +85,7 @@ pub struct PoolReadyEvent {
 }
 
 /// Event emitted when a connection pool is cleared.
-#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+#[derive(Clone, Debug, TestDeserialize, PartialEq, TestSerialize)]
 #[non_exhaustive]
 pub struct PoolClearedEvent {
     /// The address of the server that the pool's connections will connect to.
@@ -101,7 +102,7 @@ pub struct PoolClearedEvent {
 }
 
 /// Event emitted when a connection pool is cleared.
-#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+#[derive(Clone, Debug, TestDeserialize, PartialEq, TestSerialize)]
 #[non_exhaustive]
 pub struct PoolClosedEvent {
     /// The address of the server that the pool's connections will connect to.
@@ -111,7 +112,7 @@ pub struct PoolClosedEvent {
 }
 
 /// Event emitted when a connection is created.
-#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+#[derive(Clone, Debug, TestDeserialize, PartialEq, TestSerialize)]
 #[serde(rename_all = "camelCase")]
 #[non_exhaustive]
 pub struct ConnectionCreatedEvent {
@@ -128,7 +129,7 @@ pub struct ConnectionCreatedEvent {
 
 /// Event emitted when a connection is ready to be used. This indicates that all the necessary
 /// prerequisites for using a connection (handshake, authentication, etc.) have been completed.
-#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+#[derive(Clone, Debug, TestDeserialize, PartialEq, TestSerialize)]
 #[serde(rename_all = "camelCase")]
 #[non_exhaustive]
 pub struct ConnectionReadyEvent {
@@ -148,7 +149,7 @@ pub struct ConnectionReadyEvent {
 }
 
 /// Event emitted when a connection is closed.
-#[derive(Clone, Debug, Deserialize, Serialize)]
+#[derive(Clone, Debug, TestDeserialize, TestSerialize)]
 #[cfg_attr(feature = "tracing-unstable", derive_where(PartialEq))]
 #[cfg_attr(not(feature = "tracing-unstable"), derive(PartialEq))]
 #[serde(rename_all = "camelCase")]
@@ -165,7 +166,7 @@ pub struct ConnectionClosedEvent {
     pub connection_id: u32,
 
     /// The reason that the connection was closed.
-    #[cfg_attr(test, serde(default = "unset_connection_closed_reason"))]
+    #[serde(default = "unset_connection_closed_reason")]
     pub reason: ConnectionClosedReason,
 
     /// If the `reason` connection checkout failed was `Error`,the associated
@@ -180,7 +181,7 @@ pub struct ConnectionClosedEvent {
 }
 
 /// The reasons that a connection may be closed.
-#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+#[derive(Clone, Debug, TestDeserialize, PartialEq, TestSerialize)]
 #[serde(rename_all = "camelCase")]
 #[non_exhaustive]
 pub enum ConnectionClosedReason {
@@ -210,7 +211,7 @@ fn unset_connection_closed_reason() -> ConnectionClosedReason {
 }
 
 /// Event emitted when a thread begins checking out a connection to use for an operation.
-#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+#[derive(Clone, Debug, TestDeserialize, PartialEq, TestSerialize)]
 #[non_exhaustive]
 pub struct ConnectionCheckoutStartedEvent {
     /// The address of the server that the connection will connect to.
@@ -220,7 +221,7 @@ pub struct ConnectionCheckoutStartedEvent {
 }
 
 /// Event emitted when a thread is unable to check out a connection.
-#[derive(Clone, Debug, Deserialize, Serialize)]
+#[derive(Clone, Debug, TestDeserialize, TestSerialize)]
 #[cfg_attr(feature = "tracing-unstable", derive_where(PartialEq))]
 #[cfg_attr(not(feature = "tracing-unstable"), derive(PartialEq))]
 #[non_exhaustive]
@@ -231,7 +232,7 @@ pub struct ConnectionCheckoutFailedEvent {
     pub address: ServerAddress,
 
     /// The reason a connection was unable to be checked out.
-    #[cfg_attr(test, serde(default = "unset_connection_checkout_failed_reason"))]
+    #[serde(default = "unset_connection_checkout_failed_reason")]
     pub reason: ConnectionCheckoutFailedReason,
 
     /// If the `reason` connection checkout failed was `ConnectionError`,the associated
@@ -248,7 +249,7 @@ pub struct ConnectionCheckoutFailedEvent {
 }
 
 /// The reasons a connection may not be able to be checked out.
-#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+#[derive(Clone, Debug, TestDeserialize, PartialEq, TestSerialize)]
 #[serde(rename_all = "camelCase")]
 #[non_exhaustive]
 pub enum ConnectionCheckoutFailedReason {
@@ -270,7 +271,7 @@ fn unset_connection_checkout_failed_reason() -> ConnectionCheckoutFailedReason {
 }
 
 /// Event emitted when a connection is successfully checked out.
-#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+#[derive(Clone, Debug, TestDeserialize, PartialEq, TestSerialize)]
 #[serde(rename_all = "camelCase")]
 #[non_exhaustive]
 pub struct ConnectionCheckedOutEvent {
@@ -290,7 +291,7 @@ pub struct ConnectionCheckedOutEvent {
 }
 
 /// Event emitted when a connection is checked back into a connection pool.
-#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+#[derive(Clone, Debug, TestDeserialize, PartialEq, TestSerialize)]
 #[serde(rename_all = "camelCase")]
 #[non_exhaustive]
 pub struct ConnectionCheckedInEvent {
@@ -305,6 +306,7 @@ pub struct ConnectionCheckedInEvent {
     pub connection_id: u32,
 }
 
+#[cfg(test)]
 /// The default connection ID to use for deserialization of events from test files.
 /// This value will "match" any connection ID.
 fn default_connection_id() -> u32 {

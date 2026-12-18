@@ -4,7 +4,8 @@ mod bulk_write;
 
 use std::collections::HashMap;
 
-use serde::{Deserialize, Serialize};
+use mongodb_internal_macros::TestSerialize;
+use serde::Deserialize;
 use serde_with::skip_serializing_none;
 
 use crate::{
@@ -19,7 +20,7 @@ pub use bulk_write::*;
 
 /// The result of a [`Collection::insert_one`](../struct.Collection.html#method.insert_one)
 /// operation.
-#[derive(Clone, Debug, Serialize, Default)]
+#[derive(Clone, Debug, TestSerialize, Default)]
 #[serde(rename_all = "camelCase")]
 #[non_exhaustive]
 pub struct InsertOneResult {
@@ -37,7 +38,7 @@ impl InsertOneResult {
 
 /// The result of a [`Collection::insert_many`](../struct.Collection.html#method.insert_many)
 /// operation.
-#[derive(Clone, Debug, Serialize, Default)]
+#[derive(Clone, Debug, TestSerialize, Default)]
 #[serde(rename_all = "camelCase")]
 #[non_exhaustive]
 pub struct InsertManyResult {
@@ -48,7 +49,7 @@ pub struct InsertManyResult {
 /// The result of a [`Collection::update_one`](../struct.Collection.html#method.update_one) or
 /// [`Collection::update_many`](../struct.Collection.html#method.update_many) operation.
 #[skip_serializing_none]
-#[derive(Clone, Debug, Serialize, Default)]
+#[derive(Clone, Debug, TestSerialize, Default)]
 #[serde(rename_all = "camelCase")]
 #[non_exhaustive]
 pub struct UpdateResult {
@@ -66,7 +67,7 @@ pub struct UpdateResult {
 
 /// The result of a [`Collection::delete_one`](../struct.Collection.html#method.delete_one) or
 /// [`Collection::delete_many`](../struct.Collection.html#method.delete_many) operation.
-#[derive(Clone, Debug, Serialize, Default)]
+#[derive(Clone, Debug, TestSerialize, Default)]
 #[serde(rename_all = "camelCase")]
 #[non_exhaustive]
 pub struct DeleteResult {
@@ -112,7 +113,7 @@ pub(crate) struct GetMoreResult {
 
 /// Describes the type of data store returned when executing
 /// [`Database::list_collections`](../struct.Database.html#method.list_collections).
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
+#[derive(Debug, Clone, TestSerialize, Deserialize, PartialEq, Default)]
 #[serde(rename_all = "camelCase")]
 #[non_exhaustive]
 pub enum CollectionType {
@@ -133,7 +134,7 @@ pub enum CollectionType {
 ///
 /// See the MongoDB [manual](https://www.mongodb.com/docs/manual/reference/command/listCollections/#listCollections.cursor)
 /// for more information.
-#[derive(Debug, Clone, Deserialize, Serialize, Default)]
+#[derive(Debug, Clone, Deserialize, TestSerialize, Default)]
 #[serde(rename_all = "camelCase")]
 #[non_exhaustive]
 pub struct CollectionSpecificationInfo {
@@ -148,7 +149,7 @@ pub struct CollectionSpecificationInfo {
 
 /// Information about a collection as reported by
 /// [`Database::list_collections`](../struct.Database.html#method.list_collections).
-#[derive(Debug, Clone, Deserialize, Serialize, Default)]
+#[derive(Debug, Clone, Deserialize, TestSerialize, Default)]
 #[serde(rename_all = "camelCase")]
 #[non_exhaustive]
 pub struct CollectionSpecification {
@@ -172,7 +173,7 @@ pub struct CollectionSpecification {
 
 /// A struct modeling the information about an individual database returned from
 /// [`Client::list_databases`](../struct.Client.html#method.list_databases).
-#[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Default)]
+#[derive(Debug, Clone, Deserialize, TestSerialize, PartialEq, Default)]
 #[serde(rename_all = "camelCase")]
 #[non_exhaustive]
 pub struct DatabaseSpecification {

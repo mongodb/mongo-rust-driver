@@ -22,8 +22,8 @@ use crate::{
 };
 use derive_where::derive_where;
 use hmac::{digest::KeyInit, Mac};
+use mongodb_internal_macros::{TestDeserialize, TestSerialize};
 use rand::Rng;
-use serde::{Deserialize, Serialize};
 use typed_builder::TypedBuilder;
 
 use self::scram::ScramVersion;
@@ -48,7 +48,7 @@ const MONGODB_OIDC_STR: &str = "MONGODB-OIDC";
 /// The authentication mechanisms supported by MongoDB.
 ///
 /// Note: not all of these mechanisms are currently supported by the driver.
-#[derive(Clone, Deserialize, Serialize, PartialEq, Debug)]
+#[derive(Clone, TestDeserialize, TestSerialize, PartialEq, Debug)]
 #[non_exhaustive]
 pub enum AuthMechanism {
     /// MongoDB Challenge Response nonce and MD5 based authentication system. It is currently
@@ -464,7 +464,7 @@ impl From<&ClientOptions> for AuthOptions {
 ///
 /// Some fields (mechanism and source) may be omitted and will either be negotiated or assigned a
 /// default value, depending on the values of other fields in the credential.
-#[derive(Clone, Default, Deserialize, TypedBuilder)]
+#[derive(Clone, Default, TestDeserialize, TypedBuilder)]
 #[derive_where(PartialEq)]
 #[builder(field_defaults(default, setter(into)))]
 #[non_exhaustive]
@@ -590,6 +590,7 @@ impl Credential {
         mechanism.authenticate_stream(conn, self, opts).await
     }
 
+    #[cfg(test)]
     pub(crate) fn serialize<S>(
         credential: &Option<Credential>,
         serializer: S,
