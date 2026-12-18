@@ -875,11 +875,18 @@ mod log_correlation {
         let txn_trace_id = txn_span.span_context.trace_id();
         let txn_span_id = txn_span.span_context.span_id();
 
+        // The messages from setup operations (e.g. the collection creation above) can arrive after
+        // the log was cleared, so only consider messages in this transaction's trace.
+        let in_txn = |l: &CapturedLog| l.span.is_some_and(|(trace_id, _)| trace_id == txn_trace_id);
+        // The check-in is emitted by the pool's background task, so it may arrive after the
+        // operation completes.
         let captured = logs
             .wait_for(WAIT, |logs| {
-                logs.iter().any(|l| l.message == "Connection checked in")
+                logs.iter()
+                    .any(|l| in_txn(l) && l.message == "Connection checked in")
             })
             .await;
+        let captured: Vec<_> = captured.into_iter().filter(in_txn).collect();
         // The first message of each kind belongs to the insert, which is the first operation in
         // the transaction (the commit that follows emits its own set).
         let first = |name: &str, command: Option<&str>| -> CapturedLog {
