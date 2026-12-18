@@ -62,12 +62,22 @@ impl PoolManager {
         &self,
         connection: PooledConnection,
     ) -> std::result::Result<(), PooledConnection> {
+        #[cfg(feature = "opentelemetry")]
+        let otel_context = {
+            use opentelemetry::trace::TraceContextExt;
+            match connection.checkout_span_context.clone() {
+                Some(span_context) => {
+                    opentelemetry::Context::new().with_remote_span_context(span_context)
+                }
+                None => opentelemetry::Context::current(),
+            }
+        };
         if let Err(request) =
             self.sender
                 .send(PoolManagementRequest::CheckIn(Box::new(CheckInRequest {
                     connection,
                     #[cfg(feature = "opentelemetry")]
-                    otel_context: opentelemetry::Context::current(),
+                    otel_context,
                 })))
         {
             let conn = request.0.unwrap_check_in();

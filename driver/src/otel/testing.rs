@@ -1,7 +1,6 @@
-use std::{
-    collections::HashMap,
-    sync::{Arc, Mutex},
-};
+use std::collections::HashMap;
+#[cfg(feature = "tracing-unstable")]
+use std::sync::{Arc, Mutex};
 
 use opentelemetry::SpanId;
 use opentelemetry_sdk::trace::{
@@ -226,6 +225,8 @@ fn value_to_bson(val: &opentelemetry::Value) -> Result<Bson, String> {
 #[cfg(feature = "tracing-unstable")]
 pub(crate) struct LogCapture {
     state: &'static LogCaptureState,
+    /// If set, only messages from the client with this topology id are returned.
+    topology_id: Mutex<Option<String>>,
 }
 
 #[cfg(feature = "tracing-unstable")]
@@ -238,7 +239,7 @@ struct LogCaptureState {
 #[cfg(feature = "tracing-unstable")]
 static LOG_CAPTURE_STATE: std::sync::LazyLock<LogCaptureState> = std::sync::LazyLock::new(|| {
     use opentelemetry_sdk::logs::SdkLoggerProvider;
-    use tracing_subscriber::{filter::filter_fn, layer::SubscriberExt, Layer};
+    use tracing_subscriber::{filter::dynamic_filter_fn, layer::SubscriberExt, Layer};
 
     let records = Arc::new(Mutex::new(Vec::new()));
     let targets = Arc::new(std::sync::RwLock::new(Vec::<String>::new()));
@@ -246,7 +247,9 @@ static LOG_CAPTURE_STATE: std::sync::LazyLock<LogCaptureState> = std::sync::Lazy
         .with_log_processor(RecordingProcessor(records.clone()))
         .build();
     let filter_targets = targets.clone();
-    let filter = filter_fn(move |metadata| {
+    // The enabled targets change over time, so the filter must be re-evaluated for every event
+    // rather than having its result cached per callsite (which `filter_fn` would do).
+    let filter = dynamic_filter_fn(move |metadata, _cx| {
         metadata.level() <= &tracing::Level::DEBUG
             && filter_targets
                 .read()
@@ -281,7 +284,37 @@ impl LogCapture {
         let state = &*LOG_CAPTURE_STATE;
         state.records.lock().unwrap().clear();
         *state.targets.write().unwrap() = targets.iter().map(|t| t.to_string()).collect();
-        Self { state }
+        Self {
+            state,
+            topology_id: Mutex::new(None),
+        }
+    }
+
+    /// Restrict the returned logs to those from the given client.
+    pub(crate) fn only_client(&self, client: &crate::Client) {
+        *self.topology_id.lock().unwrap() = Some(client.topology().id.to_hex());
+    }
+
+    /// Discard everything captured so far.
+    pub(crate) fn clear(&self) {
+        self.state.records.lock().unwrap().clear();
+    }
+
+    /// Polls until `done` returns true for the captured logs, or the timeout elapses; returns the
+    /// captured logs either way.
+    pub(crate) async fn wait_for(
+        &self,
+        timeout: std::time::Duration,
+        done: impl Fn(&[CapturedLog]) -> bool,
+    ) -> Vec<CapturedLog> {
+        let deadline = std::time::Instant::now() + timeout;
+        loop {
+            let logs = self.logs();
+            if done(&logs) || std::time::Instant::now() >= deadline {
+                return logs;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        }
     }
 
     pub(crate) fn logs(&self) -> Vec<CapturedLog> {
@@ -291,6 +324,7 @@ impl LogCapture {
             other => format!("{other:?}"),
         };
         let records = self.state.records.lock().unwrap().clone();
+        let topology_id = self.topology_id.lock().unwrap().clone();
         records
             .into_iter()
             .map(|record| CapturedLog {
@@ -300,6 +334,11 @@ impl LogCapture {
                     .map(|(k, v)| (k.as_str().to_owned(), to_string(v)))
                     .collect(),
                 span: record.trace_context().map(|tc| (tc.trace_id, tc.span_id)),
+            })
+            .filter(|log| {
+                topology_id
+                    .as_ref()
+                    .is_none_or(|id| log.attributes.get("topologyId") == Some(id))
             })
             .collect()
     }

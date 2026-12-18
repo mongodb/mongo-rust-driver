@@ -156,6 +156,18 @@ impl ConnectionPool {
             }
         };
 
+        #[cfg(feature = "opentelemetry")]
+        let conn = conn.map(|mut c| {
+            use opentelemetry::trace::TraceContextExt;
+            c.checkout_span_context = Some(
+                opentelemetry::Context::current()
+                    .span()
+                    .span_context()
+                    .clone(),
+            );
+            c
+        });
+
         match conn {
             Ok(ref conn) => {
                 self.event_emitter.emit_event(|| {
