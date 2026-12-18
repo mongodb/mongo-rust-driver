@@ -1,5 +1,8 @@
 use std::time::Duration;
 
+use serde::{Deserialize, Serialize};
+use tokio::sync::broadcast;
+
 use crate::{
     bson::{
         doc,
@@ -18,8 +21,6 @@ use crate::{
     sdam::{ServerType, TopologyVersion},
     selection_criteria::TagSet,
 };
-use serde::{Deserialize, Serialize};
-use tokio::sync::broadcast;
 
 /// The legacy version of the `hello` command which was deprecated in 5.0.
 /// To limit usages of the legacy name in the codebase, this constant should be used

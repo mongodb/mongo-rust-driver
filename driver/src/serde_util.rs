@@ -3,7 +3,7 @@ use std::time::Duration;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use crate::{
-    bson::{doc, Bson, Document, RawDocumentBuf},
+    bson::{doc, spec::BinarySubtype, Binary, Bson, Document, RawDocumentBuf},
     bson_util::get_u64,
     error::{Error, Result},
     serde_util,
@@ -339,6 +339,19 @@ where
             })
         })
         .transpose()
+}
+
+pub(crate) fn deserialize_generic_binary<'de, D>(
+    deserializer: D,
+) -> std::result::Result<Vec<u8>, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    let bson = Binary::deserialize(deserializer)?;
+    if bson.subtype != BinarySubtype::Generic {
+        return Err(serde::de::Error::custom("expected generic binary subtype"));
+    }
+    Ok(bson.bytes)
 }
 
 pub(crate) fn serialize_error_as_string<S: Serializer>(

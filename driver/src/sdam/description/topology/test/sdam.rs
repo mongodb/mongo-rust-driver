@@ -5,7 +5,7 @@ use serde::Deserialize;
 use super::TestSdamEvent;
 
 use crate::{
-    bson::{doc, oid::ObjectId, Document, RawDocumentBuf},
+    bson::{doc, oid::ObjectId, RawDocumentBuf},
     client::Client,
     cmap::{conn::ConnectionGeneration, PoolGeneration},
     error::{CommandError, Error, ErrorKind, InsertManyError},
@@ -89,7 +89,7 @@ pub(crate) struct TestHelloCommandResponse {
     pub election_id: Option<ObjectId>,
     pub primary: Option<String>,
     pub sasl_supported_mechs: Option<Vec<String>>,
-    pub speculative_authenticate: Option<Document>,
+    pub speculative_authenticate: Option<RawDocumentBuf>,
     pub max_bson_object_size: Option<i64>,
     pub max_write_batch_size: Option<i64>,
     pub service_id: Option<ObjectId>,
@@ -120,9 +120,7 @@ impl From<TestHelloCommandResponse> for HelloCommandResponse {
             election_id: test.election_id,
             primary: test.primary,
             sasl_supported_mechs: test.sasl_supported_mechs,
-            speculative_authenticate: test
-                .speculative_authenticate
-                .map(|doc| RawDocumentBuf::try_from(&doc).unwrap()),
+            speculative_authenticate: test.speculative_authenticate,
             max_bson_object_size: test.max_bson_object_size.unwrap_or(1234),
             max_write_batch_size: Some(test.max_write_batch_size.unwrap_or(1234)),
             service_id: test.service_id,

@@ -16,6 +16,7 @@ use crate::{
     cmap::Command,
     error::{Error, Result},
     operation::{CommandErrorBody, CommandResponse},
+    serde_util,
 };
 
 /// Encapsulates the command building of a `saslStart` command.
@@ -138,20 +139,8 @@ fn validate_command_success(auth_mechanism: &str, response: &RawDocument) -> Res
 pub(super) struct SaslResponse {
     pub(super) conversation_id: Bson,
     pub(super) done: bool,
-    #[serde(deserialize_with = "deserialize_generic_binary")]
+    #[serde(deserialize_with = "serde_util::deserialize_generic_binary")]
     pub(super) payload: Vec<u8>,
-}
-
-/// Deserializes a BSON binary value into its bytes.
-fn deserialize_generic_binary<'de, D>(deserializer: D) -> std::result::Result<Vec<u8>, D::Error>
-where
-    D: serde::Deserializer<'de>,
-{
-    let binary = Binary::deserialize(deserializer)?;
-    if binary.subtype != BinarySubtype::Generic {
-        return Err(serde::de::Error::custom("expected generic binary subtype"));
-    }
-    Ok(binary.bytes)
 }
 
 impl SaslResponse {
