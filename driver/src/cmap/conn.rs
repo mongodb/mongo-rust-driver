@@ -52,14 +52,42 @@ pub struct ConnectionInfo {
     pub address: ServerAddress,
 }
 
+/// Marker for a [`Connection`] that has not yet completed the initial `hello` exchange.
+#[derive(Clone, Debug)]
+pub(crate) struct Unhandshaked;
+
+/// Marker for a [`Connection`] that has completed the initial `hello` exchange.
+#[derive(Clone, Debug)]
+pub(crate) struct Handshaked {
+    pub(crate) description: StreamDescription,
+}
+
+pub(crate) trait HandshakeState: Clone + std::fmt::Debug {
+    /// The server's maximum message size, which is only known after the `hello` exchange.
+    fn max_message_size_bytes(&self) -> Option<i32>;
+}
+
+impl HandshakeState for Unhandshaked {
+    fn max_message_size_bytes(&self) -> Option<i32> {
+        None
+    }
+}
+
+impl HandshakeState for Handshaked {
+    fn max_message_size_bytes(&self) -> Option<i32> {
+        Some(self.description.max_message_size_bytes)
+    }
+}
+
 /// A wrapper around Stream that contains all the CMAP information needed to maintain a connection.
-#[derive_where(Debug)]
-pub(crate) struct Connection {
+#[derive_where(Debug; S)]
+pub(crate) struct Connection<S = Handshaked> {
     /// The stream this connection reads from and writes to.
     stream: BufStream<AsyncStream>,
 
-    /// The cached stream description from the connection's handshake.
-    pub(crate) stream_description: Option<StreamDescription>,
+    /// The handshake state of this connection. For a handshaked connection, this holds the
+    /// stream description from the handshake.
+    state: S,
 
     /// Driver-generated ID for the connection.
     pub(crate) id: u32,
@@ -102,34 +130,7 @@ pub(crate) struct Connection {
     pub(crate) compressor: Option<Compressor>,
 }
 
-impl Connection {
-    /// Create a new connection.
-    pub(crate) fn new(
-        address: ServerAddress,
-        stream: AsyncStream,
-        id: u32,
-        time_created: Instant,
-    ) -> Self {
-        Self {
-            stream: BufStream::new(stream),
-            stream_description: None,
-            address,
-            id,
-            server_id: None,
-            time_created,
-            command_executing: false,
-            error: None,
-            more_to_come: false,
-            oidc_token_gen_id: tokio::sync::Mutex::new(0),
-            #[cfg(any(
-                feature = "zstd-compression",
-                feature = "zlib-compression",
-                feature = "snappy-compression"
-            ))]
-            compressor: None,
-        }
-    }
-
+impl<S: HandshakeState> Connection<S> {
     pub(crate) fn take(&mut self) -> Self {
         Self {
             // The placeholder left behind is never read from or written to, so give it
@@ -140,7 +141,7 @@ impl Connection {
                 &mut self.stream,
                 BufStream::with_capacity(1, 0, AsyncStream::Null),
             ),
-            stream_description: self.stream_description.take(),
+            state: self.state.clone(),
             address: self.address.clone(),
             id: self.id,
             server_id: self.server_id,
@@ -160,16 +161,6 @@ impl Connection {
 
     pub(crate) fn address(&self) -> &ServerAddress {
         &self.address
-    }
-
-    /// Gets the connection's StreamDescription.
-    pub(crate) fn stream_description(&self) -> Result<&StreamDescription> {
-        self.stream_description.as_ref().ok_or_else(|| {
-            ErrorKind::Internal {
-                message: "Stream checked out but not handshaked".to_string(),
-            }
-            .into()
-        })
     }
 
     /// Whether the connection is currently executing an operation.
@@ -229,7 +220,7 @@ impl Connection {
 
         self.command_executing = true;
 
-        let max_message_size = self.max_message_size_bytes();
+        let max_message_size = self.state.max_message_size_bytes();
         #[cfg(any(
             feature = "zstd-compression",
             feature = "zlib-compression",
@@ -288,13 +279,8 @@ impl Connection {
         }
 
         self.command_executing = true;
-        let response_message_result = Message::read_from(
-            &mut self.stream,
-            self.stream_description
-                .as_ref()
-                .map(|d| d.max_message_size_bytes),
-        )
-        .await;
+        let response_message_result =
+            Message::read_from(&mut self.stream, self.state.max_message_size_bytes()).await;
         self.command_executing = false;
         if let Err(ref err) = response_message_result {
             self.error = Some(err.clone());
@@ -314,11 +300,63 @@ impl Connection {
     pub(crate) fn is_streaming(&self) -> bool {
         self.more_to_come
     }
+}
 
-    fn max_message_size_bytes(&self) -> Option<i32> {
-        self.stream_description
-            .as_ref()
-            .map(|d| d.max_message_size_bytes)
+impl Connection<Handshaked> {
+    /// Gets the connection's StreamDescription.
+    pub(crate) fn stream_description(&self) -> &StreamDescription {
+        &self.state.description
+    }
+}
+
+impl Connection<Unhandshaked> {
+    /// Create a new connection that has not yet been handshaked.
+    pub(crate) fn new(
+        address: ServerAddress,
+        stream: AsyncStream,
+        id: u32,
+        time_created: Instant,
+    ) -> Self {
+        Self {
+            stream: BufStream::new(stream),
+            state: Unhandshaked,
+            id,
+            server_id: None,
+            address,
+            time_created,
+            command_executing: false,
+            error: None,
+            more_to_come: false,
+            oidc_token_gen_id: tokio::sync::Mutex::new(0),
+            #[cfg(any(
+                feature = "zstd-compression",
+                feature = "zlib-compression",
+                feature = "snappy-compression"
+            ))]
+            compressor: None,
+        }
+    }
+
+    /// Transitions this connection into the handshaked state using the given description.
+    pub(crate) fn into_handshaked(self, description: StreamDescription) -> Connection<Handshaked> {
+        Connection {
+            stream: self.stream,
+            state: Handshaked { description },
+            id: self.id,
+            server_id: self.server_id,
+            address: self.address,
+            time_created: self.time_created,
+            command_executing: self.command_executing,
+            error: self.error,
+            more_to_come: self.more_to_come,
+            oidc_token_gen_id: self.oidc_token_gen_id,
+            #[cfg(any(
+                feature = "zstd-compression",
+                feature = "zlib-compression",
+                feature = "snappy-compression"
+            ))]
+            compressor: self.compressor,
+        }
     }
 }
 

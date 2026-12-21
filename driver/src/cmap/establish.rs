@@ -28,7 +28,8 @@ use super::{
     PoolGeneration,
 };
 
-use handshake::{Handshaker, HandshakerOptions};
+use super::conn::Unhandshaked;
+use handshake::{Handshaker, HandshakerOptions, HelloOutcome};
 
 /// Contains the logic to establish a connection, including handshaking, authenticating, and
 /// potentially more.
@@ -45,7 +46,7 @@ pub(crate) struct ConnectionEstablisher {
     proxy: Option<Socks5Proxy>,
 
     #[cfg(test)]
-    test_patch_reply: Option<fn(&mut Result<HelloReply>)>,
+    test_patch_reply: Option<fn(&mut HelloReply)>,
 }
 
 pub(crate) struct EstablisherOptions {
@@ -55,7 +56,7 @@ pub(crate) struct EstablisherOptions {
     #[allow(unused)]
     proxy: Option<Socks5Proxy>,
     #[cfg(test)]
-    pub(crate) test_patch_reply: Option<fn(&mut Result<HelloReply>)>,
+    pub(crate) test_patch_reply: Option<fn(&mut HelloReply)>,
 }
 
 impl From<&TopologySpec> for EstablisherOptions {
@@ -124,56 +125,65 @@ impl ConnectionEstablisher {
         let cancellation_receiver = pending_connection.cancellation_receiver.take();
 
         let stream = self
-            .make_stream(address)
+            .make_stream(address.clone())
             .await
             .map_err(|e| EstablishError::pre_hello(e, pool_gen.clone()))?;
 
-        let mut connection = PooledConnection::new(pending_connection, stream);
+        let connection = Connection::<Unhandshaked>::new(
+            address,
+            stream,
+            pending_connection.id,
+            pending_connection.time_created,
+        );
+
+        // A failure of the hello exchange means no stream description exists: pre-hello.
         #[allow(unused_mut)]
-        let mut handshake_result = self
+        let mut hello_outcome = self
             .handshaker
-            .handshake(&mut connection, credential, cancellation_receiver)
-            .await;
+            .hello(connection, credential, cancellation_receiver)
+            .await
+            .map_err(|e| EstablishError::pre_hello(e, pool_gen.clone()))?;
         #[cfg(test)]
         if let Some(patch) = self.test_patch_reply {
-            patch(&mut handshake_result);
+            patch(&mut hello_outcome.reply);
         }
+        let HelloOutcome {
+            conn: connection,
+            first_round,
+            ..
+        } = hello_outcome;
 
         // If the handshake response had a `serviceId` field, this is a connection to a load
         // balancer and must derive its generation from the service_generations map.
-        match (&pool_gen, connection.service_id()) {
-            (PoolGeneration::Normal(_), _) => {}
-            (PoolGeneration::LoadBalanced(gen_map), Some(service_id)) => {
-                connection.generation = LoadBalancedGeneration {
-                    generation: *gen_map.get(&service_id).unwrap_or(&0),
-                    service_id,
-                }
-                .into();
+        let generation = match (&pool_gen, connection.stream_description().service_id) {
+            (PoolGeneration::Normal(generation), _) => ConnectionGeneration::Normal(*generation),
+            (PoolGeneration::LoadBalanced(gen_map), Some(service_id)) => LoadBalancedGeneration {
+                generation: *gen_map.get(&service_id).unwrap_or(&0),
+                service_id,
             }
+            .into(),
             (PoolGeneration::LoadBalanced(_), None) => {
-                // If the handshake succeeded and there isn't a service id, return a special error.
-                // If the handshake failed, just return the error from that instead.
-                if handshake_result.is_ok() {
-                    return Err(Box::new(EstablishError::post_hello(
-                        ErrorKind::IncompatibleServer {
-                            message: "Driver attempted to initialize in load balancing mode, but \
-                                      the server does not support this mode."
-                                .to_string(),
-                        }
-                        .into(),
-                        connection.generation,
-                    )));
-                }
+                // The handshake succeeded but there isn't a service id, so return a special error.
+                return Err(Box::new(EstablishError::post_hello(
+                    ErrorKind::IncompatibleServer {
+                        message: "Driver attempted to initialize in load balancing mode, but the \
+                                  server does not support this mode."
+                            .to_string(),
+                    }
+                    .into(),
+                    ConnectionGeneration::LoadBalanced(None),
+                )));
             }
-        }
+        };
 
-        handshake_result.map_err(|e| {
-            if connection.stream_description().is_err() {
-                EstablishError::pre_hello(e, pool_gen)
-            } else {
-                EstablishError::post_hello(e, connection.generation)
-            }
-        })?;
+        let mut connection =
+            PooledConnection::new(pending_connection.event_emitter, connection, generation);
+
+        // Any failure from here on is post-hello.
+        self.handshaker
+            .authenticate(&mut connection, credential, first_round)
+            .await
+            .map_err(|e| EstablishError::post_hello(e, connection.generation))?;
 
         Ok(connection)
     }
@@ -185,14 +195,12 @@ impl ConnectionEstablisher {
         id: u32,
     ) -> Result<(Connection, HelloReply)> {
         let stream = self.make_stream(address.clone()).await?;
-        let mut connection = Connection::new(address, stream, id, Instant::now());
+        let connection = Connection::<Unhandshaked>::new(address, stream, id, Instant::now());
 
-        let hello_reply = self
-            .handshaker
-            .handshake(&mut connection, None, None)
-            .await?;
+        let HelloOutcome { conn, reply, .. } =
+            self.handshaker.hello(connection, None, None).await?;
 
-        Ok((connection, hello_reply))
+        Ok((conn, reply))
     }
 }
 

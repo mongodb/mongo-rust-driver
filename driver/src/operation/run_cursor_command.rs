@@ -56,7 +56,7 @@ impl<'conn> WrappedOperation for RunCursorCommand<'conn> {
                 response.into_owned(),
                 context
                     .connection
-                    .stream_description()?
+                    .stream_description()
                     .server_address
                     .clone(),
                 self.options.as_ref().and_then(|opts| opts.batch_size),
