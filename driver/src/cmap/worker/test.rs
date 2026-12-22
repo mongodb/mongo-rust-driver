@@ -25,7 +25,7 @@ async fn cancelled_checkout_returns_connection_and_requests_retry() {
     )
     .into_handshaked(StreamDescription::default());
     let mut connection =
-        PooledConnection::new(event_emitter, connection, ConnectionGeneration::Normal(0));
+        PooledConnection::new(connection, ConnectionGeneration::Normal(0), event_emitter);
     let connection_id = connection.id;
     let (manager, _) = manager::channel();
     connection.mark_checked_out(manager.clone(), None);

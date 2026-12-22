@@ -1113,9 +1113,8 @@ impl HandshakePhase {
     pub(crate) fn after_completion(handshaked_connection: &PooledConnection) -> Self {
         Self::AfterCompletion {
             generation: handshaked_connection.generation,
-            // The stream description is guaranteed to exist for a handshaked connection. The
-            // fallback to 0 only applies if the server reply omits maxWireVersion,
-            // which shouldn't happen.
+            // given that this is a handshaked connection, the stream description should
+            // always be available, so 0 should never actually be returned here.
             max_wire_version: handshaked_connection
                 .stream_description()
                 .max_wire_version

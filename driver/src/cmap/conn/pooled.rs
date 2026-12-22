@@ -108,9 +108,9 @@ impl DerefMut for PooledConnection {
 impl PooledConnection {
     /// Creates a new pooled connection in the checked-in state from a handshaked connection.
     pub(crate) fn new(
-        event_emitter: CmapEventEmitter,
         connection: Connection,
         generation: ConnectionGeneration,
+        event_emitter: CmapEventEmitter,
     ) -> Self {
         Self {
             connection,

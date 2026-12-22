@@ -177,7 +177,7 @@ impl ConnectionEstablisher {
         };
 
         let mut connection =
-            PooledConnection::new(pending_connection.event_emitter, connection, generation);
+            PooledConnection::new(connection, generation, pending_connection.event_emitter);
 
         // Any failure from here on is post-hello.
         self.handshaker
