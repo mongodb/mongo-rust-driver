@@ -8,7 +8,8 @@ use std::{
     time::Duration,
 };
 
-use serde::{Deserialize, Serialize};
+use mongodb_internal_macros::TestDeserialize;
+use serde::Serialize;
 
 use crate::{
     bson::oid::ObjectId,
@@ -26,7 +27,7 @@ use crate::{
 use self::server_selection::IDLE_WRITE_PERIOD;
 
 /// The possible types for a topology.
-#[derive(Debug, Clone, Copy, Eq, PartialEq, Deserialize, Serialize, Default)]
+#[derive(Debug, Clone, Copy, Eq, PartialEq, TestDeserialize, Serialize, Default)]
 #[non_exhaustive]
 pub enum TopologyType {
     /// A single mongod server.

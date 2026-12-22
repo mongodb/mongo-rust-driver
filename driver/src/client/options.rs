@@ -20,7 +20,8 @@ use std::{
 
 use derive_where::derive_where;
 use macro_magic::export_tokens;
-use serde::{de::Unexpected, Deserialize, Deserializer, Serialize, Serializer};
+use mongodb_internal_macros::{TestDeserialize, TestSerialize};
+use serde::{de::Unexpected, Deserialize, Deserializer, Serialize};
 use serde_with::skip_serializing_none;
 use std::sync::LazyLock;
 use strsim::jaro_winkler;
@@ -417,7 +418,7 @@ impl<'de> Deserialize<'de> for ServerApiVersion {
 /// Options used to declare a stable server API.  For more information, see the [Stable API](
 /// https://www.mongodb.com/docs/v5.0/reference/stable-api/) manual page.
 #[serde_with::skip_serializing_none]
-#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, TypedBuilder)]
+#[derive(Clone, Debug, TestDeserialize, Serialize, PartialEq, TypedBuilder)]
 #[builder(field_defaults(default, setter(into)))]
 #[non_exhaustive]
 pub struct ServerApi {
@@ -440,7 +441,7 @@ pub struct ServerApi {
 
 /// Configuration for connecting to a SOCKS5 proxy.
 #[cfg(feature = "socks5-proxy")]
-#[derive(Clone, Deserialize, PartialEq, TypedBuilder)]
+#[derive(Clone, TestDeserialize, PartialEq, TypedBuilder)]
 #[builder(field_defaults(default, setter(into)))]
 #[non_exhaustive]
 pub struct Socks5Proxy {
@@ -481,6 +482,7 @@ pub(crate) struct Socks5Proxy;
 
 #[cfg(feature = "socks5-proxy")]
 impl Socks5Proxy {
+    #[cfg(test)]
     fn serialize<S>(
         proxy: &Option<Socks5Proxy>,
         serializer: S,
@@ -515,7 +517,7 @@ impl Socks5Proxy {
 pub type SrvHostValidator = Arc<dyn Fn(&str) -> bool + Send + Sync>;
 
 /// Contains the options that can be used to create a new [`Client`](../struct.Client.html).
-#[derive(Clone, Deserialize, TypedBuilder)]
+#[derive(Clone, TestDeserialize, TypedBuilder)]
 #[builder(field_defaults(default, setter(into)))]
 #[derive_where(Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -805,6 +807,7 @@ pub(crate) type TestEventSender = tokio::sync::mpsc::Sender<
     crate::runtime::AcknowledgedMessage<crate::event::command::CommandEvent>,
 >;
 
+#[cfg(test)]
 fn default_hosts() -> Vec<ServerAddress> {
     vec![ServerAddress::default()]
 }
@@ -935,13 +938,14 @@ impl Serialize for ClientOptions {
     }
 }
 
+#[cfg(test)]
 // For ConnectionString serialization
 fn serialize_uuid_rep_option<S>(
     value: &Option<UuidRepresentation>,
     serializer: S,
 ) -> std::result::Result<S::Ok, S::Error>
 where
-    S: Serializer,
+    S: serde::Serializer,
 {
     #[non_exhaustive]
     #[derive(Serialize)]
@@ -972,7 +976,7 @@ where
 /// from [`to_unredacted_string`](ConnectionString::to_unredacted_string) may fail to parse or parse
 /// incorrectly.
 #[skip_serializing_none]
-#[derive(Clone, Default, PartialEq, Serialize)]
+#[derive(Clone, Default, PartialEq, TestSerialize)]
 #[cfg_attr(not(test), derive(Debug))]
 #[cfg_attr(test, derive_where(Debug))]
 #[serde(rename_all = "camelCase")]
@@ -1191,7 +1195,7 @@ struct ConnectionStringParts {
 }
 
 /// Specification for mongodb server connections.
-#[derive(Debug, PartialEq, Clone, Serialize)]
+#[derive(Debug, PartialEq, Clone, TestSerialize)]
 #[non_exhaustive]
 pub enum HostInfo {
     /// A set of addresses.
@@ -1233,7 +1237,7 @@ enum ResolvedHostInfo {
 
 /// Specifies whether TLS configuration should be used with the operations that the
 /// [`Client`](../struct.Client.html) performs.
-#[derive(Clone, Debug, Deserialize, PartialEq)]
+#[derive(Clone, Debug, TestDeserialize, PartialEq)]
 pub enum Tls {
     /// Enable TLS with the specified options.
     Enabled(TlsOptions),
@@ -1255,6 +1259,7 @@ impl From<TlsOptions> for Option<Tls> {
 }
 
 impl Tls {
+    #[cfg(test)]
     pub(crate) fn serialize<S>(
         tls: &Option<Tls>,
         serializer: S,
@@ -1270,7 +1275,7 @@ impl Tls {
 }
 
 /// Specifies the TLS configuration that the [`Client`](../struct.Client.html) should use.
-#[derive(Clone, Default, Deserialize, PartialEq, TypedBuilder)]
+#[derive(Clone, Default, TestDeserialize, PartialEq, TypedBuilder)]
 #[builder(field_defaults(default, setter(into)))]
 #[non_exhaustive]
 pub struct TlsOptions {
@@ -1333,6 +1338,7 @@ impl Debug for TlsOptions {
 }
 
 impl TlsOptions {
+    #[cfg(test)]
     pub(crate) fn serialize<S>(
         tls_options: &TlsOptions,
         serializer: S,
@@ -1373,7 +1379,7 @@ impl TlsOptions {
 
 /// Extra information to append to the driver version in the metadata of the handshake with the
 /// server. This should be used by libraries wrapping the driver, e.g. ODMs.
-#[derive(Clone, Debug, Deserialize, TypedBuilder, Eq)]
+#[derive(Clone, Debug, TestDeserialize, TypedBuilder, Eq)]
 #[builder(field_defaults(default, setter(into)))]
 #[non_exhaustive]
 pub struct DriverInfo {
@@ -3584,7 +3590,7 @@ mod tests {
 }
 
 /// Contains the options that can be used to create a new [`ClientSession`](crate::ClientSession).
-#[derive(Clone, Debug, Default, Deserialize, TypedBuilder)]
+#[derive(Clone, Debug, Default, TestDeserialize, TypedBuilder)]
 #[builder(field_defaults(default, setter(into)))]
 #[serde(rename_all = "camelCase")]
 #[non_exhaustive]
@@ -3635,7 +3641,7 @@ impl SessionOptions {
 
 /// Contains the options that can be used for a transaction.
 #[skip_serializing_none]
-#[derive(Debug, Default, Serialize, Deserialize, TypedBuilder, Clone)]
+#[derive(Debug, Default, Serialize, TestDeserialize, TypedBuilder, Clone)]
 #[builder(field_defaults(default, setter(into)))]
 #[serde(rename_all = "camelCase")]
 #[non_exhaustive]
@@ -3668,7 +3674,7 @@ pub struct TransactionOptions {
 }
 
 /// Which server monitoring protocol to use.
-#[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]
+#[derive(Debug, TestSerialize, TestDeserialize, Clone, PartialEq)]
 #[non_exhaustive]
 pub enum ServerMonitoringMode {
     /// The client will use the streaming protocol when the server supports it and fall back to the

@@ -56,7 +56,13 @@ impl SrvPollingMonitor {
         shutdown: TopologyShutdown,
     ) {
         if let Some(monitor) = Self::new(topology, topology_watcher, client_options) {
-            runtime::spawn(shutdown.tasks.track_future(monitor.execute()));
+            let token = shutdown.token.clone();
+            runtime::spawn(shutdown.tasks.track_future(async move {
+                tokio::select! {
+                    _ = token.cancelled() => {}
+                    _ = monitor.execute() => {}
+                }
+            }));
         }
     }
 

@@ -8,6 +8,7 @@ use crate::{
     options::ChangeStreamOptions,
 };
 
+use mongodb_internal_macros::TestSerialize;
 use serde::{Deserialize, Serialize};
 use serde_with::skip_serializing_none;
 
@@ -54,7 +55,7 @@ impl ResumeToken {
 /// A `ChangeStreamEvent` represents a
 /// [change event](https://www.mongodb.com/docs/manual/reference/change-events/) in the associated change stream.
 #[skip_serializing_none]
-#[derive(Debug, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, TestSerialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 #[non_exhaustive]
 pub struct ChangeStreamEvent<T> {
@@ -129,7 +130,7 @@ pub struct ChangeStreamEvent<T> {
 
 /// Describes which fields have been updated or removed from a document.
 #[skip_serializing_none]
-#[derive(Debug, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, TestSerialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 #[non_exhaustive]
 pub struct UpdateDescription {
@@ -151,7 +152,7 @@ pub struct UpdateDescription {
 }
 
 /// Describes an array that has been truncated.
-#[derive(Debug, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, TestSerialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 #[non_exhaustive]
 pub struct TruncatedArray {
@@ -267,7 +268,7 @@ impl Serialize for OperationType {
 }
 
 /// Identifies the collection or database on which an event occurred.
-#[derive(Serialize, Deserialize, Debug, PartialEq, Eq)]
+#[derive(TestSerialize, Deserialize, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct ChangeNamespace {
     /// The name of the database in which the change occurred.
@@ -278,7 +279,7 @@ pub struct ChangeNamespace {
 }
 
 /// Identifies the type of object for a `create` event.
-#[derive(Serialize, Deserialize, Debug, PartialEq, Eq)]
+#[derive(TestSerialize, Deserialize, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum ChangeNamespaceType {
     /// A collection with no special options set.

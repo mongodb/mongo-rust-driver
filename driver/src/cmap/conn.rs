@@ -6,7 +6,7 @@ pub(crate) mod wire;
 use std::{sync::Arc, time::Instant};
 
 use derive_where::derive_where;
-use serde::Serialize;
+use mongodb_internal_macros::TestSerialize;
 use tokio::{
     io::BufStream,
     sync::{
@@ -37,7 +37,7 @@ pub(crate) use stream_description::StreamDescription;
 use crate::options::Compressor;
 
 /// User-facing information about a connection to the database.
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, TestSerialize)]
 #[serde(rename_all = "camelCase")]
 #[non_exhaustive]
 pub struct ConnectionInfo {

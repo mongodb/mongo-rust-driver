@@ -2,6 +2,7 @@ use std::time::Duration;
 
 use crate::bson::doc;
 use macro_magic::export_tokens;
+use mongodb_internal_macros::TestDeserialize;
 use serde::{Deserialize, Serialize};
 use serde_with::skip_serializing_none;
 use typed_builder::TypedBuilder;
@@ -16,7 +17,7 @@ use crate::{
 
 /// These are the valid options for creating a [`Database`](../struct.Database.html) with
 /// [`Client::database_with_options`](../struct.Client.html#method.database_with_options).
-#[derive(Clone, Debug, Default, Deserialize, TypedBuilder)]
+#[derive(Clone, Debug, Default, TestDeserialize, TypedBuilder)]
 #[builder(field_defaults(default, setter(into)))]
 #[non_exhaustive]
 pub struct DatabaseOptions {
@@ -284,7 +285,7 @@ pub enum TimeseriesGranularity {
 }
 
 /// Specifies the options to a [`Database::drop`](crate::Database::drop) operation.
-#[derive(Clone, Debug, Default, TypedBuilder, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, TypedBuilder, Serialize, TestDeserialize)]
 #[serde(rename_all = "camelCase")]
 #[builder(field_defaults(default, setter(into)))]
 #[non_exhaustive]
@@ -298,7 +299,7 @@ pub struct DropDatabaseOptions {
 /// Specifies the options to a
 /// [`Database::list_collections`](../struct.Database.html#method.list_collections) operation.
 #[skip_serializing_none]
-#[derive(Clone, Debug, Default, Deserialize, TypedBuilder, Serialize)]
+#[derive(Clone, Debug, Default, TestDeserialize, TypedBuilder, Serialize)]
 #[serde(rename_all = "camelCase")]
 #[builder(field_defaults(default, setter(into)))]
 #[non_exhaustive]
@@ -332,7 +333,7 @@ pub struct ListCollectionsOptions {
 
 /// Specifies the options to a [`Client::list_databases`](crate::Client::list_databases) operation.
 #[skip_serializing_none]
-#[derive(Clone, Debug, Default, Deserialize, TypedBuilder, Serialize)]
+#[derive(Clone, Debug, Default, TestDeserialize, TypedBuilder, Serialize)]
 #[serde(rename_all = "camelCase")]
 #[builder(field_defaults(default, setter(into)))]
 #[non_exhaustive]
@@ -407,7 +408,7 @@ pub struct RunCommandOptions {
 
 /// Specifies the options to a
 /// [`Database::run_cursor_command`](crate::Database::run_cursor_command) operation.
-#[derive(Clone, Debug, Default, Deserialize, TypedBuilder)]
+#[derive(Clone, Debug, Default, TestDeserialize, TypedBuilder)]
 #[builder(field_defaults(default, setter(into)))]
 #[serde(rename_all = "camelCase")]
 #[serde(default)]
