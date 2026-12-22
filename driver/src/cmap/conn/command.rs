@@ -329,11 +329,9 @@ impl RawCommandResponse {
         match self.body::<CommandResponse<HelloCommandResponse>>() {
             Ok(response) if response.is_success() => {
                 let server_address = self.source_address().clone();
-                let cluster_time = response.cluster_time().cloned();
                 Ok(HelloReply {
                     server_address,
                     command_response: response.body,
-                    cluster_time,
                     raw_command_response: self.into_raw_document_buf(),
                 })
             }

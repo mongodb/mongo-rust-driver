@@ -34,7 +34,7 @@ use serde::{de::DeserializeOwned, Deserialize, Serialize};
 use crate::{
     bson::{self, raw::CStr, Bson, Document},
     bson_util::{self, extend_raw_document_buf},
-    client::{ClusterTime, Retry, HELLO_COMMAND_NAMES, REDACTED_COMMANDS},
+    client::{Retry, HELLO_COMMAND_NAMES, REDACTED_COMMANDS},
     cmap::{
         conn::{pooled::PooledConnection, PinnedConnectionHandle},
         Command,
@@ -630,9 +630,6 @@ impl Command {
 pub(crate) struct CommandResponse<T> {
     pub(crate) ok: Bson,
 
-    #[serde(rename = "$clusterTime")]
-    pub(crate) cluster_time: Option<ClusterTime>,
-
     #[serde(flatten)]
     pub(crate) body: T,
 }
@@ -641,10 +638,6 @@ impl<T: DeserializeOwned> CommandResponse<T> {
     /// Whether the command succeeeded or not (i.e. if this response is ok: 1).
     pub(crate) fn is_success(&self) -> bool {
         bson_util::get_int(&self.ok) == Some(1)
-    }
-
-    pub(crate) fn cluster_time(&self) -> Option<&ClusterTime> {
-        self.cluster_time.as_ref()
     }
 }
 
