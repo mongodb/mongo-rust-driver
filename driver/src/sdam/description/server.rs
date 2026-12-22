@@ -1,14 +1,12 @@
 use std::time::Duration;
 
-use crate::bson::{bson, rawdoc, Bson, RawBson};
 use mongodb_internal_macros::TestDeserialize;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    bson::{oid::ObjectId, DateTime},
-    client::ClusterTime,
+    bson::{bson, oid::ObjectId, rawdoc, Bson, DateTime, RawBson},
     error::{Error, ErrorKind, Result},
-    hello::{HelloCommandResponse, HelloReply},
+    hello::HelloCommandResponse,
     options::ServerAddress,
     selection_criteria::TagSet,
     serde_util,
@@ -150,16 +148,16 @@ pub(crate) struct ServerDescription {
     // The SDAM spec indicates that a ServerDescription needs to contain an error message if an
     // error occurred when trying to send an hello for the server's heartbeat. Additionally,
     // we need to be able to create a server description that doesn't contain either an hello
-    // reply or an error, since there's a gap between when a server is newly added to the topology
-    // and when the first heartbeat occurs.
+    // response or an error, since there's a gap between when a server is newly added to the
+    // topology and when the first heartbeat occurs.
     //
     // In order to represent all these states, we store a Result directly in the ServerDescription,
-    // which either contains the aforementioned error message or an Option<HelloReply>. This
-    // allows us to ensure that only valid states are possible (e.g. preventing that both an error
-    // and a reply are present) while still making it easy to define helper methods on
-    // ServerDescription for information we need from the hello reply by propagating with `?`.
+    // which either contains the aforementioned error message or an Option<HelloCommandResponse>.
+    // This allows us to ensure that only valid states are possible (e.g. preventing that both
+    // an error and a response are present) while still making it easy to define helper methods on
+    // ServerDescription for information we need from the hello response by propagating with `?`.
     #[serde(serialize_with = "serde_util::serialize_result_error_as_string")]
-    pub(crate) reply: Result<Option<HelloReply>>,
+    pub(crate) command_response: Result<Option<HelloCommandResponse>>,
 }
 
 // Server description equality has a specific notion of what fields in a hello command response
@@ -187,17 +185,15 @@ impl PartialEq for ServerDescription {
             return false;
         }
 
-        match (self.reply.as_ref(), other.reply.as_ref()) {
-            (Ok(self_reply), Ok(other_reply)) => {
-                let self_response = self_reply.as_ref().map(|r| &r.command_response);
-                let other_response = other_reply.as_ref().map(|r| &r.command_response);
-
-                match (self_response, other_response) {
-                    (Some(a), Some(b)) => hello_command_eq(a, b),
-                    (None, None) => true,
-                    _ => false,
-                }
-            }
+        match (
+            self.command_response.as_ref(),
+            other.command_response.as_ref(),
+        ) {
+            (Ok(self_response), Ok(other_response)) => match (self_response, other_response) {
+                (Some(a), Some(b)) => hello_command_eq(a, b),
+                (None, None) => true,
+                _ => false,
+            },
             (Err(self_err), Err(other_err)) => {
                 match (self_err.kind.as_ref(), other_err.kind.as_ref()) {
                     (
@@ -225,14 +221,14 @@ impl ServerDescription {
             },
             server_type: Default::default(),
             last_update_time: None,
-            reply: Ok(None),
+            command_response: Ok(None),
             average_round_trip_time: None,
         }
     }
 
-    pub(crate) fn new_from_hello_reply(
+    pub(crate) fn new_from_hello_command_response(
         address: ServerAddress,
-        mut reply: HelloReply,
+        mut command_response: HelloCommandResponse,
         average_rtt: Duration,
     ) -> Self {
         let mut description = Self::new(&address);
@@ -240,10 +236,10 @@ impl ServerDescription {
         description.last_update_time = Some(DateTime::now());
 
         // Infer the server type from the hello response.
-        description.server_type = reply.command_response.server_type();
+        description.server_type = command_response.server_type();
 
         // Normalize all instances of hostnames to lowercase.
-        if let Some(ref mut hosts) = reply.command_response.hosts {
+        if let Some(ref mut hosts) = command_response.hosts {
             let normalized_hostnames = hosts
                 .drain(..)
                 .map(|hostname| hostname.to_lowercase())
@@ -252,7 +248,7 @@ impl ServerDescription {
             *hosts = normalized_hostnames;
         }
 
-        if let Some(ref mut passives) = reply.command_response.passives {
+        if let Some(ref mut passives) = command_response.passives {
             let normalized_hostnames = passives
                 .drain(..)
                 .map(|hostname| hostname.to_lowercase())
@@ -261,7 +257,7 @@ impl ServerDescription {
             *passives = normalized_hostnames;
         }
 
-        if let Some(ref mut arbiters) = reply.command_response.arbiters {
+        if let Some(ref mut arbiters) = command_response.arbiters {
             let normalized_hostnames = arbiters
                 .drain(..)
                 .map(|hostname| hostname.to_lowercase())
@@ -270,11 +266,11 @@ impl ServerDescription {
             *arbiters = normalized_hostnames;
         }
 
-        if let Some(ref mut me) = reply.command_response.me {
+        if let Some(ref mut me) = command_response.me {
             *me = me.to_lowercase();
         }
 
-        description.reply = Ok(Some(reply));
+        description.command_response = Ok(Some(command_response));
 
         description
     }
@@ -283,7 +279,7 @@ impl ServerDescription {
         let mut description = Self::new(&address);
         description.last_update_time = Some(DateTime::now());
         description.average_round_trip_time = None;
-        description.reply = Err(error);
+        description.command_response = Err(error);
         description
     }
 
@@ -293,8 +289,8 @@ impl ServerDescription {
     }
 
     pub(crate) fn compatibility_error_message(&self) -> Option<String> {
-        if let Ok(Some(ref reply)) = self.reply {
-            let hello_min_wire_version = reply.command_response.min_wire_version.unwrap_or(0);
+        if let Ok(Some(ref command_response)) = self.command_response {
+            let hello_min_wire_version = command_response.min_wire_version.unwrap_or(0);
 
             if hello_min_wire_version > DRIVER_MAX_WIRE_VERSION {
                 return Some(format!(
@@ -304,7 +300,7 @@ impl ServerDescription {
                 ));
             }
 
-            let hello_max_wire_version = reply.command_response.max_wire_version.unwrap_or(0);
+            let hello_max_wire_version = command_response.max_wire_version.unwrap_or(0);
 
             if hello_max_wire_version < DRIVER_MIN_WIRE_VERSION {
                 return Some(format!(
@@ -323,24 +319,24 @@ impl ServerDescription {
 
     pub(crate) fn set_name(&self) -> Result<Option<String>> {
         let set_name = self
-            .reply
+            .command_response
             .as_ref()
             .map_err(Clone::clone)?
             .as_ref()
-            .and_then(|reply| reply.command_response.set_name.clone());
+            .and_then(|command_response| command_response.set_name.clone());
         Ok(set_name)
     }
 
     pub(crate) fn known_hosts(&self) -> Result<Vec<ServerAddress>> {
         let known_hosts = self
-            .reply
+            .command_response
             .as_ref()
             .map_err(Clone::clone)?
             .as_ref()
-            .map(|reply| {
-                let hosts = reply.command_response.hosts.as_ref();
-                let passives = reply.command_response.passives.as_ref();
-                let arbiters = reply.command_response.arbiters.as_ref();
+            .map(|command_response| {
+                let hosts: Option<&Vec<String>> = command_response.hosts.as_ref();
+                let passives = command_response.passives.as_ref();
+                let arbiters = command_response.arbiters.as_ref();
 
                 hosts
                     .into_iter()
@@ -357,8 +353,8 @@ impl ServerDescription {
     }
 
     pub(crate) fn invalid_me(&self) -> Result<bool> {
-        if let Some(reply) = self.reply.as_ref().map_err(Clone::clone)? {
-            if let Some(ref me) = reply.command_response.me {
+        if let Some(command_response) = self.command_response.as_ref().map_err(Clone::clone)? {
+            if let Some(ref me) = command_response.me {
                 return Ok(self.address != ServerAddress::parse(me)?);
             }
         }
@@ -368,50 +364,49 @@ impl ServerDescription {
 
     pub(crate) fn set_version(&self) -> Result<Option<i32>> {
         let me = self
-            .reply
+            .command_response
             .as_ref()
             .map_err(Clone::clone)?
             .as_ref()
-            .and_then(|reply| reply.command_response.set_version);
+            .and_then(|command_response| command_response.set_version);
         Ok(me)
     }
 
     pub(crate) fn election_id(&self) -> Result<Option<ObjectId>> {
         let me = self
-            .reply
+            .command_response
             .as_ref()
             .map_err(Clone::clone)?
             .as_ref()
-            .and_then(|reply| reply.command_response.election_id);
+            .and_then(|command_response| command_response.election_id);
         Ok(me)
     }
 
     #[cfg(test)]
     pub(crate) fn min_wire_version(&self) -> Result<Option<i32>> {
         let me = self
-            .reply
+            .command_response
             .as_ref()
             .map_err(Clone::clone)?
             .as_ref()
-            .and_then(|reply| reply.command_response.min_wire_version);
+            .and_then(|command_response| command_response.min_wire_version);
         Ok(me)
     }
 
     pub(crate) fn max_wire_version(&self) -> Result<Option<i32>> {
         let me = self
-            .reply
+            .command_response
             .as_ref()
             .map_err(Clone::clone)?
             .as_ref()
-            .and_then(|reply| reply.command_response.max_wire_version);
+            .and_then(|command_response| command_response.max_wire_version);
         Ok(me)
     }
 
     pub(crate) fn last_write_date(&self) -> Result<Option<DateTime>> {
-        match self.reply {
+        match self.command_response {
             Ok(None) => Ok(None),
-            Ok(Some(ref reply)) => Ok(reply
-                .command_response
+            Ok(Some(ref command_response)) => Ok(command_response
                 .last_write
                 .as_ref()
                 .map(|write| write.last_write_date)),
@@ -420,28 +415,19 @@ impl ServerDescription {
     }
 
     pub(crate) fn logical_session_timeout(&self) -> Result<Option<Duration>> {
-        match self.reply {
+        match self.command_response {
             Ok(None) => Ok(None),
-            Ok(Some(ref reply)) => Ok(reply
-                .command_response
+            Ok(Some(ref command_response)) => Ok(command_response
                 .logical_session_timeout_minutes
                 .map(|timeout| Duration::from_secs(timeout * 60))),
             Err(ref e) => Err(e.clone()),
         }
     }
 
-    pub(crate) fn cluster_time(&self) -> Result<Option<ClusterTime>> {
-        match self.reply {
-            Ok(None) => Ok(None),
-            Ok(Some(ref reply)) => Ok(reply.cluster_time.clone()),
-            Err(ref e) => Err(e.clone()),
-        }
-    }
-
     pub(crate) fn topology_version(&self) -> Option<TopologyVersion> {
-        match self.reply {
+        match self.command_response {
             Ok(None) => None,
-            Ok(Some(ref reply)) => reply.command_response.topology_version,
+            Ok(Some(ref command_response)) => command_response.topology_version,
             Err(ref e) => e.topology_version(),
         }
     }
@@ -452,14 +438,12 @@ impl ServerDescription {
             return true;
         }
 
-        let reply = match self.reply.as_ref() {
-            Ok(Some(reply)) => reply,
-            _ => return false,
+        let Ok(Some(command_response)) = &self.command_response else {
+            return false;
         };
 
-        let server_tags = match reply.command_response.tags {
-            Some(ref tags) => tags,
-            None => return false,
+        let Some(server_tags) = &command_response.tags else {
+            return false;
         };
 
         tag_set

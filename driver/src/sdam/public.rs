@@ -46,10 +46,11 @@ impl<'a> ServerInfo<'a> {
         f: impl Fn(&'a HelloCommandResponse) -> Option<T>,
     ) -> Option<T> {
         self.description
-            .reply
+            .command_response
             .as_ref()
-            .ok()
-            .and_then(|reply| reply.as_ref().and_then(|r| f(&r.command_response)))
+            .ok()?
+            .as_ref()
+            .and_then(f)
     }
 
     /// Gets the address of the server.
@@ -108,13 +109,13 @@ impl<'a> ServerInfo<'a> {
     /// it transitions the affected server's state to Unknown, rendering the server unusable for
     /// future operations until it is confirmed to be in healthy state again.
     pub fn error(&self) -> Option<&Error> {
-        self.description.reply.as_ref().err()
+        self.description.command_response.as_ref().err()
     }
 }
 
 impl fmt::Debug for ServerInfo<'_> {
     fn fmt(&self, f: &mut fmt::Formatter) -> std::result::Result<(), fmt::Error> {
-        match self.description.reply {
+        match self.description.command_response {
             Ok(_) => f
                 .debug_struct("Server Description")
                 .field("Address", self.address())
@@ -150,7 +151,7 @@ impl fmt::Display for ServerInfo<'_> {
             self.server_type()
         )?;
 
-        match self.description.reply {
+        match self.description.command_response {
             Ok(_) => {
                 if let Some(avg_rtt) = self.average_round_trip_time() {
                     write!(f, ", Average RTT: {avg_rtt:?}")?;
