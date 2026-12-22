@@ -303,14 +303,12 @@ impl<S: HandshakeState> Connection<S> {
 }
 
 impl Connection<Handshaked> {
-    /// Gets the connection's StreamDescription.
     pub(crate) fn stream_description(&self) -> &StreamDescription {
         &self.state.description
     }
 }
 
 impl Connection<Unhandshaked> {
-    /// Create a new connection that has not yet been handshaked.
     pub(crate) fn new(
         address: ServerAddress,
         stream: AsyncStream,

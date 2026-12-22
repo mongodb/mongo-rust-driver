@@ -136,7 +136,6 @@ impl ConnectionEstablisher {
             pending_connection.time_created,
         );
 
-        // A failure of the hello exchange means no stream description exists: pre-hello.
         #[allow(unused_mut)]
         let mut hello_outcome = self
             .handshaker
@@ -179,7 +178,6 @@ impl ConnectionEstablisher {
         let mut connection =
             PooledConnection::new(connection, generation, pending_connection.event_emitter);
 
-        // Any failure from here on is post-hello.
         self.handshaker
             .authenticate(&mut connection, credential, first_round)
             .await

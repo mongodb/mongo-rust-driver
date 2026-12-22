@@ -552,8 +552,7 @@ impl Handshaker {
     }
 
     /// Performs the initial `hello` exchange on the connection. Success transitions the connection
-    /// into the handshaked state; any failure here occurred before a stream description existed
-    /// (i.e. "pre-hello").
+    /// into the handshaked state.
     pub(crate) async fn hello(
         &self,
         mut conn: Connection<Unhandshaked>,
@@ -607,8 +606,7 @@ impl Handshaker {
         })
     }
 
-    /// Authenticates a connection that has already completed the `hello` exchange. Any failure
-    /// here is "post-hello".
+    /// Authenticates a connection that has already completed the `hello` exchange.
     pub(crate) async fn authenticate(
         &self,
         conn: &mut Connection,
