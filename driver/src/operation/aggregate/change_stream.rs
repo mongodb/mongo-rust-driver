@@ -124,7 +124,7 @@ impl WrappedOperation for ChangeStreamAggregate {
                     && o.start_after.is_none()
             };
 
-            let description = context.connection.stream_description()?;
+            let description = context.connection.stream_description();
             if self.args.options.as_ref().is_none_or(has_no_time)
                 && description.max_wire_version.is_some_and(|v| v >= 7)
                 && spec.is_empty

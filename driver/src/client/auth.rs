@@ -556,7 +556,7 @@ impl Credential {
         first_round: Option<FirstRound>,
         opts: &AuthOptions,
     ) -> Result<()> {
-        let stream_description = conn.stream_description()?;
+        let stream_description = conn.stream_description();
 
         // Verify server can authenticate.
         if !stream_description.initial_server_type.can_auth() {

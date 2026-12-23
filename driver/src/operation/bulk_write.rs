@@ -437,7 +437,7 @@ where
                 raw_response.into_owned(),
                 context
                     .connection
-                    .stream_description()?
+                    .stream_description()
                     .server_address
                     .clone(),
                 None,

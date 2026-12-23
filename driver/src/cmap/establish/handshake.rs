@@ -18,8 +18,13 @@ use tokio::sync::broadcast;
 ))]
 use crate::options::Compressor;
 use crate::{
-    client::auth::ClientFirst,
-    cmap::{Command, Connection, StreamDescription},
+    client::auth::{ClientFirst, FirstRound},
+    cmap::{
+        conn::{Handshaked, Unhandshaked},
+        Command,
+        Connection,
+        StreamDescription,
+    },
     error::Result,
     hello::{hello_command, run_hello, HelloReply},
     options::{AuthMechanism, Credential, DriverInfo, ServerApi},
@@ -546,21 +551,22 @@ impl Handshaker {
         Ok((command, client_first))
     }
 
-    /// Handshakes a connection.
-    pub(crate) async fn handshake(
+    /// Performs the initial `hello` exchange on the connection. Success transitions the connection
+    /// into the handshaked state.
+    pub(crate) async fn hello(
         &self,
-        conn: &mut Connection,
+        mut conn: Connection<Unhandshaked>,
         credential: Option<&Credential>,
         cancellation_receiver: Option<broadcast::Receiver<()>>,
-    ) -> Result<HelloReply> {
+    ) -> Result<HelloOutcome> {
         let (command, client_first) = self.build_command(credential).await?;
         #[cfg(test)]
         if let Some(handler) = &self.test.hello_cb {
             handler.handle(command.clone());
         }
-        let mut hello_reply = run_hello(conn, command, cancellation_receiver).await?;
+        let mut hello_reply = run_hello(&mut conn, command, cancellation_receiver).await?;
 
-        conn.stream_description = Some(StreamDescription::from_hello_reply(&hello_reply));
+        let mut conn = conn.into_handshaked(StreamDescription::from_hello_reply(&hello_reply));
 
         // Record the client's message and the server's response from speculative authentication if
         // the server did send a response.
@@ -593,14 +599,37 @@ impl Handshaker {
 
         conn.server_id = hello_reply.command_response.connection_id;
 
+        Ok(HelloOutcome {
+            conn,
+            reply: hello_reply,
+            first_round,
+        })
+    }
+
+    /// Authenticates a connection that has already completed the `hello` exchange.
+    pub(crate) async fn authenticate(
+        &self,
+        conn: &mut Connection,
+        credential: Option<&Credential>,
+        first_round: Option<FirstRound>,
+    ) -> Result<()> {
         if let Some(credential) = credential {
             credential
                 .authenticate_stream(conn, first_round, &self.auth_options)
                 .await?
         }
-
-        Ok(hello_reply)
+        Ok(())
     }
+}
+
+/// The result of a successful `hello` exchange.
+pub(crate) struct HelloOutcome {
+    /// The now-handshaked connection.
+    pub(crate) conn: Connection<Handshaked>,
+    /// The server's reply to `hello`, with any speculative authentication response removed.
+    pub(crate) reply: HelloReply,
+    /// State from speculative authentication to be used when authenticating.
+    pub(crate) first_round: Option<FirstRound>,
 }
 
 #[derive(Debug)]
