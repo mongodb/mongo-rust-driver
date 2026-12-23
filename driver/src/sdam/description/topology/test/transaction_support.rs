@@ -1,7 +1,7 @@
 use std::time::Duration;
 
 use crate::{
-    hello::{HelloCommandResponse, HelloReply},
+    hello::HelloCommandResponse,
     options::{ClientOptions, ServerAddress},
     sdam::{ServerDescription, TopologyDescription, TransactionSupportStatus},
 };
@@ -21,13 +21,11 @@ fn base_hello_response() -> HelloCommandResponse {
 }
 
 fn server_description(response: HelloCommandResponse) -> ServerDescription {
-    let reply = HelloReply {
-        server_address: address(),
-        command_response: response,
-        raw_command_response: Default::default(),
-        cluster_time: None,
-    };
-    ServerDescription::new_from_hello_reply(address(), reply, Duration::from_millis(10))
+    ServerDescription::new_from_hello_command_response(
+        address(),
+        response,
+        Duration::from_millis(10),
+    )
 }
 
 /// The transaction support status of a topology after it receives an update from the given server.

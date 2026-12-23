@@ -13,10 +13,7 @@ use tokio::sync::broadcast;
 
 use crate::{
     bson::{doc, oid::ObjectId, DateTime, Document},
-    client::{
-        options::{ServerAddress, ServerApi},
-        ClusterTime,
-    },
+    client::options::{ServerAddress, ServerApi},
     cmap::{Command, Connection},
     error::Result,
     sdam::{ServerType, TopologyVersion},
@@ -99,12 +96,11 @@ pub(crate) async fn run_hello(
     response.into_hello_reply()
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone)]
 pub(crate) struct HelloReply {
     pub(crate) server_address: ServerAddress,
     pub(crate) command_response: HelloCommandResponse,
     pub(crate) raw_command_response: RawDocumentBuf,
-    pub(crate) cluster_time: Option<ClusterTime>,
 }
 
 /// The response to a `hello` command.

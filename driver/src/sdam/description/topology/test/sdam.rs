@@ -10,7 +10,7 @@ use crate::{
     cmap::{conn::ConnectionGeneration, PoolGeneration},
     error::{CommandError, Error, ErrorKind, InsertManyError},
     event::sdam::SdamEvent,
-    hello::{HelloCommandResponse, HelloReply, LastWrite, LEGACY_HELLO_COMMAND_NAME},
+    hello::{HelloCommandResponse, LastWrite, LEGACY_HELLO_COMMAND_NAME},
     options::{ClientOptions, ReadPreference, SelectionCriteria, ServerAddress},
     sdam::{
         description::{
@@ -295,7 +295,7 @@ async fn run_test(test_file: TestFile) {
                 )
             });
 
-            let hello_reply = if command_response.ok != Some(1.0) {
+            let hello_result = if command_response.ok != Some(1.0) {
                 Err(Error::from(ErrorKind::Command(CommandError {
                     code: 1234,
                     code_name: "dummy error".to_string(),
@@ -308,19 +308,14 @@ async fn run_test(test_file: TestFile) {
                     std::io::ErrorKind::BrokenPipe.into(),
                 ))))
             } else {
-                Ok(HelloReply {
-                    server_address: address.clone(),
-                    command_response: command_response.into(),
-                    cluster_time: None,
-                    raw_command_response: Default::default(), // doesn't matter for tests
-                })
+                Ok(command_response.into())
             };
 
-            match hello_reply {
-                Ok(reply) => {
-                    let new_sd = ServerDescription::new_from_hello_reply(
+            match hello_result {
+                Ok(command_response) => {
+                    let new_sd = ServerDescription::new_from_hello_command_response(
                         address.clone(),
-                        reply,
+                        command_response,
                         Duration::from_secs(1),
                     );
                     topology.updater().update(new_sd).await;
