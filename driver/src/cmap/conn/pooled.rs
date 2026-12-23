@@ -51,6 +51,11 @@ pub(crate) struct PooledConnection {
 
     /// The state of this connection.
     state: PooledConnectionState,
+
+    /// The OpenTelemetry span context that was current when this connection was checked out.
+    #[cfg(feature = "opentelemetry")]
+    #[derive_where(skip)]
+    pub(crate) checkout_span_context: Option<opentelemetry::trace::SpanContext>,
 }
 
 /// The state of a pooled connection.
@@ -128,6 +133,8 @@ impl PooledConnection {
             state: PooledConnectionState::CheckedIn {
                 available_time: Instant::now(),
             },
+            #[cfg(feature = "opentelemetry")]
+            checkout_span_context: None,
         }
     }
 
@@ -224,6 +231,8 @@ impl PooledConnection {
             generation: self.generation,
             event_emitter: self.event_emitter.clone(),
             state: new_state,
+            #[cfg(feature = "opentelemetry")]
+            checkout_span_context: self.checkout_span_context.clone(),
         }
     }
 

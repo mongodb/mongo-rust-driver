@@ -62,9 +62,23 @@ impl PoolManager {
         &self,
         connection: PooledConnection,
     ) -> std::result::Result<(), PooledConnection> {
-        if let Err(request) = self
-            .sender
-            .send(PoolManagementRequest::CheckIn(Box::new(connection)))
+        #[cfg(feature = "opentelemetry")]
+        let otel_context = {
+            use opentelemetry::trace::TraceContextExt;
+            match connection.checkout_span_context.clone() {
+                Some(span_context) => {
+                    opentelemetry::Context::new().with_remote_span_context(span_context)
+                }
+                None => opentelemetry::Context::current(),
+            }
+        };
+        if let Err(request) =
+            self.sender
+                .send(PoolManagementRequest::CheckIn(Box::new(CheckInRequest {
+                    connection,
+                    #[cfg(feature = "opentelemetry")]
+                    otel_context,
+                })))
         {
             let conn = request.0.unwrap_check_in();
             return Err(conn);
@@ -119,7 +133,7 @@ pub(super) enum PoolManagementRequest {
     },
 
     /// Check in the given connection.
-    CheckIn(Box<PooledConnection>),
+    CheckIn(Box<CheckInRequest>),
 
     /// Update the pool based on the given establishment error.
     HandleConnectionFailed,
@@ -132,10 +146,19 @@ pub(super) enum PoolManagementRequest {
     Broadcast(AcknowledgedMessage<BroadcastMessage>),
 }
 
+/// A connection being checked in, along with the telemetry context in effect when it was returned
+/// so that the pool worker can emit the check-in event within the originating operation's span.
+#[derive(Debug)]
+pub(super) struct CheckInRequest {
+    pub(super) connection: PooledConnection,
+    #[cfg(feature = "opentelemetry")]
+    pub(super) otel_context: opentelemetry::Context,
+}
+
 impl PoolManagementRequest {
     fn unwrap_check_in(self) -> PooledConnection {
         match self {
-            PoolManagementRequest::CheckIn(conn) => *conn,
+            PoolManagementRequest::CheckIn(request) => request.connection,
             _ => panic!("tried to unwrap checkin but got {self:?}"),
         }
     }

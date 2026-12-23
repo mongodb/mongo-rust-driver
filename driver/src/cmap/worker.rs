@@ -325,8 +325,11 @@ impl ConnectionPoolWorker {
                     }
                 },
                 PoolTask::HandleManagementRequest(request) => match *request {
-                    PoolManagementRequest::CheckIn(connection) => {
-                        self.check_in(*connection);
+                    PoolManagementRequest::CheckIn(request) => {
+                        let request = *request;
+                        #[cfg(feature = "opentelemetry")]
+                        let _otel_guard = request.otel_context.attach();
+                        self.check_in(request.connection);
                     }
                     PoolManagementRequest::Clear {
                         cause, service_id, ..

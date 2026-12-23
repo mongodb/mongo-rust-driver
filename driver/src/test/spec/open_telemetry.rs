@@ -536,3 +536,472 @@ mod server_trace {
         out
     }
 }
+
+#[cfg(feature = "tracing-unstable")]
+mod log_correlation {
+    use super::*;
+    use std::time::Duration;
+
+    use opentelemetry::{trace::TraceId, SpanId};
+    use opentelemetry_sdk::trace::SpanData;
+
+    use crate::{
+        client::auth::AuthMechanism,
+        options::{ClientOptions, ServerAddress},
+        otel::testing::{CapturedLog, LogCapture},
+        test::{auth_enabled, topology_is_load_balanced, transactions_supported},
+        trace::{
+            COMMAND_TRACING_EVENT_TARGET,
+            CONNECTION_TRACING_EVENT_TARGET,
+            SERVER_SELECTION_TRACING_EVENT_TARGET,
+            TOPOLOGY_TRACING_EVENT_TARGET,
+        },
+    };
+
+    const WAIT: Duration = Duration::from_secs(10);
+
+    fn ids(span: &SpanData) -> (TraceId, SpanId) {
+        (span.span_context.trace_id(), span.span_context.span_id())
+    }
+
+    /// The single root span with the given name.
+    fn root_span(tracing: &ClientTracing, name: &str) -> SpanData {
+        let spans = tracing.get_spans();
+        let matching: Vec<_> = spans
+            .get(&SpanId::INVALID)
+            .into_iter()
+            .flatten()
+            .filter(|s| s.name == name)
+            .collect();
+        let &[span] = matching.as_slice() else {
+            panic!("expected 1 root span named {name:?}, got {matching:#?}");
+        };
+        span.clone()
+    }
+
+    /// Asserts that every message with one of the given names carries the expected ids, and that
+    /// each name was seen at least once.
+    fn assert_messages_carry(logs: &[CapturedLog], names: &[&str], expected: (TraceId, SpanId)) {
+        for name in names {
+            let matching: Vec<_> = logs.iter().filter(|l| l.message == *name).collect();
+            assert!(!matching.is_empty(), "no {name:?} message in {logs:#?}");
+            for message in matching {
+                assert_eq!(message.span, Some(expected), "wrong span for {message:#?}");
+            }
+        }
+    }
+
+    /// Prose Test 10: Command log messages carry their own command span
+    #[tokio::test(flavor = "multi_thread")]
+    async fn command_messages_carry_command_span() {
+        // 1. Create a MongoClient with tracing enabled, retryReads enabled, and the command log
+        //    component at debug.
+        let logs = LogCapture::new(&[COMMAND_TRACING_EVENT_TARGET]);
+        let mut options = get_client_options().await.clone();
+        let (tracing, tracing_opts) = ClientTracing::new(&ObserveTracingMessages::default());
+        options.tracing = Some(tracing_opts);
+        options.retry_reads = Some(true);
+        let client = Client::for_test()
+            .options(options)
+            .use_single_mongos()
+            .await;
+        logs.only_client(&client);
+
+        // 2. Configure a failCommand fail point on find with errorCode: 91 and times: 1.
+        let _fp = client
+            .enable_fail_point(
+                FailPoint::fail_command(&["find"], FailPointMode::Times(1)).error_code(91),
+            )
+            .await
+            .unwrap();
+
+        // 3. Call find on a test collection; it fails once and succeeds on retry.
+        client
+            .database("log_correlation")
+            .collection::<Document>("test")
+            .find(doc! {})
+            .await
+            .unwrap();
+
+        // 4. Record the two find command spans under the operation span, in order. Match the four
+        //    command messages to the two attempts in emission order.
+        let spans = tracing.get_spans();
+        let op_spans: Vec<_> = spans
+            .get(&SpanId::INVALID)
+            .unwrap()
+            .iter()
+            .filter(|s| s.name.starts_with("find "))
+            .collect();
+        let &[op_span] = op_spans.as_slice() else {
+            panic!("expected 1 find operation span, got {op_spans:#?}");
+        };
+        let mut cmd_spans: Vec<_> = spans
+            .get(&op_span.span_context.span_id())
+            .map(|v| v.iter().filter(|s| s.name == "find").collect())
+            .unwrap_or_default();
+        cmd_spans.sort_by_key(|s| s.start_time);
+        let &[first_span, second_span] = cmd_spans.as_slice() else {
+            panic!("expected 2 find command spans, got {cmd_spans:#?}");
+        };
+
+        let messages: Vec<_> = logs
+            .logs()
+            .into_iter()
+            .filter(|l| l.attributes.get("commandName").map(String::as_str) == Some("find"))
+            .collect();
+        let names: Vec<_> = messages.iter().map(|m| m.message.as_str()).collect();
+        assert_eq!(
+            names,
+            [
+                "Command started",
+                "Command failed",
+                "Command started",
+                "Command succeeded"
+            ]
+        );
+
+        // 5./6. Each attempt's messages carry that attempt's command span's trace id and span id.
+        for (attempt, span) in [
+            (&messages[0..2], first_span),
+            (&messages[2..4], second_span),
+        ] {
+            let expected = (span.span_context.trace_id(), span.span_context.span_id());
+            for message in attempt {
+                assert_eq!(message.span, Some(expected), "wrong span for {message:#?}");
+            }
+        }
+
+        // 7. None of the four messages carries the operation span's id.
+        for message in &messages {
+            assert_ne!(
+                message.span.map(|(_, span_id)| span_id),
+                Some(op_span.span_context.span_id()),
+            );
+        }
+
+        // 8. Disable the fail point: `_fp` is dropped.
+    }
+
+    /// Prose Test 11: Operation-path log messages carry the operation span
+    #[tokio::test(flavor = "multi_thread")]
+    async fn operation_path_messages_carry_operation_span() {
+        if topology_is_load_balanced().await {
+            log_uncaptured("skipping operation_path_messages_carry_operation_span: load balanced");
+            return;
+        }
+
+        // 1. Create a MongoClient with tracing enabled and the serverSelection and connection log
+        //    components at debug.
+        let logs = LogCapture::new(&[
+            SERVER_SELECTION_TRACING_EVENT_TARGET,
+            CONNECTION_TRACING_EVENT_TARGET,
+        ]);
+        let mut options = get_client_options().await.clone();
+        let (tracing, tracing_opts) = ClientTracing::new(&ObserveTracingMessages::default());
+        options.tracing = Some(tracing_opts);
+        let client = Client::for_test().options(options).await;
+        logs.only_client(&client);
+
+        // 2. Perform an insertOne on a test collection and record its operation span.
+        logs.clear();
+        client
+            .database("log_correlation")
+            .collection::<Document>("test")
+            .insert_one(doc! {})
+            .await
+            .unwrap();
+        let op_span = root_span(&tracing, "insert log_correlation.test");
+
+        // 3. Assert that the operation-path messages carry the operation span's ids.
+        const OP_MESSAGES: &[&str] = &[
+            "Server selection started",
+            "Server selection succeeded",
+            "Connection checkout started",
+            "Connection checked out",
+            "Connection checked in",
+        ];
+        // The check-in is emitted by the pool's background task, so it may arrive after the
+        // operation completes.
+        let captured = logs
+            .wait_for(WAIT, |logs| {
+                logs.iter().any(|l| l.message == "Connection checked in")
+            })
+            .await;
+        assert_messages_carry(&captured, OP_MESSAGES, ids(&op_span));
+
+        // 4. Create a second MongoClient with tracing enabled, the serverSelection log component at
+        //    debug, a host that does not exist, and a short serverSelectionTimeoutMS.
+        let (tracing, tracing_opts) = ClientTracing::new(&ObserveTracingMessages::default());
+        let options = ClientOptions {
+            hosts: vec![ServerAddress::parse("nonexistent.invalid:27017").unwrap()],
+            server_selection_timeout: Some(Duration::from_millis(500)),
+            tracing: Some(tracing_opts),
+            ..Default::default()
+        };
+        let bad_client = Client::with_options(options).unwrap();
+        logs.only_client(&bad_client);
+
+        // 5. Perform an insertOne; it fails with a server selection error. Record its operation
+        //    span.
+        logs.clear();
+        bad_client
+            .database("log_correlation")
+            .collection::<Document>("test")
+            .insert_one(doc! {})
+            .await
+            .unwrap_err();
+        let op_span = root_span(&tracing, "insert log_correlation.test");
+
+        // 6. Assert that the waiting and failure messages carry that operation span's ids.
+        assert_messages_carry(
+            &logs.logs(),
+            &[
+                "Waiting for suitable server to become available",
+                "Server selection failed",
+            ],
+            ids(&op_span),
+        );
+        drop(bad_client);
+
+        // 7-10 require SCRAM authentication, because only SCRAM sends saslContinue as a
+        //    standalone command.
+        let base_options = get_client_options().await.clone();
+        let scram = auth_enabled().await
+            && base_options.credential.as_ref().is_some_and(|c| {
+                matches!(
+                    c.mechanism,
+                    None | Some(AuthMechanism::ScramSha1) | Some(AuthMechanism::ScramSha256)
+                )
+            });
+        if !scram {
+            log_uncaptured("skipping connection checkout failure check: requires SCRAM auth");
+            return;
+        }
+
+        // 7. Configure a failCommand fail point on saslContinue with closeConnection: true and an
+        //    appName unique to this test.
+        let app_name = "log_correlation_checkout_failure";
+        // On a sharded cluster the fail point only applies to the mongos it was set on, so both
+        // clients must use the same single mongos.
+        let setup_client = Client::for_test().use_single_mongos().await;
+        let _fp = setup_client
+            .enable_fail_point(
+                FailPoint::fail_command(&["saslContinue"], FailPointMode::Times(1))
+                    .close_connection(true)
+                    .app_name(app_name),
+            )
+            .await
+            .unwrap();
+
+        // 8. Create a third MongoClient with tracing enabled, the connection log component at
+        //    debug, that appName, retryReads: false, and a high heartbeatFrequencyMS.
+        let (tracing, tracing_opts) = ClientTracing::new(&ObserveTracingMessages::default());
+        let mut options = base_options;
+        options.tracing = Some(tracing_opts);
+        options.app_name = Some(app_name.to_string());
+        options.retry_reads = Some(false);
+        options.heartbeat_freq = Some(Duration::from_secs(10));
+        let third_client = Client::for_test()
+            .options(options)
+            .use_single_mongos()
+            .await;
+        logs.only_client(&third_client);
+
+        // 9. Perform a find on a test collection; it fails. Record its operation span.
+        logs.clear();
+        third_client
+            .database("log_correlation")
+            .collection::<Document>("test")
+            .find(doc! {})
+            .await
+            .unwrap_err();
+        let op_span = root_span(&tracing, "find log_correlation.test");
+
+        // 10. Assert that the checkout started and failed messages carry that operation span's ids.
+        assert_messages_carry(
+            &logs.logs(),
+            &["Connection checkout started", "Connection checkout failed"],
+            ids(&op_span),
+        );
+    }
+
+    /// Prose Test 12: Log messages inside a transaction
+    #[tokio::test(flavor = "multi_thread")]
+    async fn messages_inside_transaction() {
+        if !transactions_supported().await {
+            log_uncaptured("skipping messages_inside_transaction: requires transactions");
+            return;
+        }
+
+        // 1. Create a MongoClient with tracing enabled and the command, serverSelection, and
+        //    connection log components at debug.
+        let logs = LogCapture::new(&[
+            COMMAND_TRACING_EVENT_TARGET,
+            SERVER_SELECTION_TRACING_EVENT_TARGET,
+            CONNECTION_TRACING_EVENT_TARGET,
+        ]);
+        let mut options = get_client_options().await.clone();
+        let (tracing, tracing_opts) = ClientTracing::new(&ObserveTracingMessages::default());
+        options.tracing = Some(tracing_opts);
+        let client = Client::for_test().options(options).await;
+        logs.only_client(&client);
+        let coll = client
+            .init_db_and_coll("log_correlation", "transaction")
+            .await;
+
+        // 2. Start a session and run a transaction; in the callback, perform an insertOne on a test
+        //    collection.
+        logs.clear();
+        let mut session = client.start_session().await.unwrap();
+        session
+            .start_transaction()
+            .and_run2(async move |session| {
+                coll.insert_one(doc! {}).session(&mut *session).await?;
+                Ok(())
+            })
+            .await
+            .unwrap();
+
+        // 3. Record the transaction span, the insert operation span under it, and the insert
+        //    command span under that.
+        let spans = tracing.get_spans();
+        let txn_span = spans
+            .get(&SpanId::INVALID)
+            .unwrap()
+            .iter()
+            .find(|s| s.name == "transaction")
+            .expect("transaction span");
+        let op_span = spans[&txn_span.span_context.span_id()]
+            .iter()
+            .find(|s| s.name == "insert log_correlation.transaction")
+            .expect("insert operation span");
+        let cmd_span = spans[&op_span.span_context.span_id()]
+            .iter()
+            .find(|s| s.name == "insert")
+            .expect("insert command span");
+        let txn_trace_id = txn_span.span_context.trace_id();
+        let txn_span_id = txn_span.span_context.span_id();
+
+        // The messages from setup operations (e.g. the collection creation above) can arrive after
+        // the log was cleared, so only consider messages in this transaction's trace.
+        let in_txn = |l: &CapturedLog| l.span.is_some_and(|(trace_id, _)| trace_id == txn_trace_id);
+        // The check-in is emitted by the pool's background task, so it may arrive after the
+        // operation completes.
+        let captured = logs
+            .wait_for(WAIT, |logs| {
+                logs.iter()
+                    .any(|l| in_txn(l) && l.message == "Connection checked in")
+            })
+            .await;
+        let captured: Vec<_> = captured.into_iter().filter(in_txn).collect();
+        // The first message of each kind belongs to the insert, which is the first operation in
+        // the transaction (the commit that follows emits its own set).
+        let first = |name: &str, command: Option<&str>| -> CapturedLog {
+            captured
+                .iter()
+                .find(|l| {
+                    l.message == name
+                        && command.is_none_or(|c| {
+                            l.attributes.get("commandName").map(String::as_str) == Some(c)
+                        })
+                })
+                .unwrap_or_else(|| panic!("no {name:?} message in {captured:#?}"))
+                .clone()
+        };
+
+        // 4. Assert that the insert command's messages carry the command span's id and the
+        //    transaction span's trace id.
+        for name in ["Command started", "Command succeeded"] {
+            let message = first(name, Some("insert"));
+            assert_eq!(
+                message.span,
+                Some((txn_trace_id, cmd_span.span_context.span_id())),
+                "wrong span for {message:#?}",
+            );
+        }
+
+        // 5. Assert that the operation-path messages emitted for the insert carry the insert
+        //    operation span's id and the transaction span's trace id, and not the transaction
+        //    span's id.
+        for name in [
+            "Server selection started",
+            "Server selection succeeded",
+            "Connection checkout started",
+            "Connection checked out",
+            "Connection checked in",
+        ] {
+            let message = first(name, None);
+            assert_eq!(
+                message.span,
+                Some((txn_trace_id, op_span.span_context.span_id())),
+                "wrong span for {message:#?}",
+            );
+            assert_ne!(message.span.map(|(_, s)| s), Some(txn_span_id));
+        }
+    }
+
+    /// Prose Test 13: Background log messages are not attributed to an operation
+    #[tokio::test(flavor = "multi_thread")]
+    async fn background_messages_not_attributed_to_operation() {
+        if topology_is_load_balanced().await {
+            log_uncaptured(
+                "skipping background_messages_not_attributed_to_operation: load balanced",
+            );
+            return;
+        }
+
+        // 1. Create a MongoClient with tracing enabled and the topology log component at debug.
+        let logs = LogCapture::new(&[TOPOLOGY_TRACING_EVENT_TARGET]);
+        let mut options = get_client_options().await.clone();
+        let (tracing, tracing_opts) = ClientTracing::new(&ObserveTracingMessages::default());
+        options.tracing = Some(tracing_opts);
+        // Heartbeat frequently so the test doesn't have to wait long for one.
+        options.heartbeat_freq = Some(Duration::from_millis(500));
+        options.test_options_mut().min_heartbeat_freq = Some(Duration::from_millis(100));
+        let client = Client::for_test().options(options).await;
+        logs.only_client(&client);
+
+        // 2. Perform an insertOne on a test collection and record its trace id.
+        client
+            .database("log_correlation")
+            .collection::<Document>("test")
+            .insert_one(doc! {})
+            .await
+            .unwrap();
+        let op_span = root_span(&tracing, "insert log_correlation.test");
+        let op_trace_id = op_span.span_context.trace_id();
+        let all_span_ids: Vec<SpanId> = tracing
+            .get_spans()
+            .values()
+            .flatten()
+            .map(|s| s.span_context.span_id())
+            .collect();
+        let after_op = logs.logs().len();
+
+        // 3. Wait until a "Server heartbeat succeeded" message is observed after the operation
+        //    completed.
+        let captured = logs
+            .wait_for(WAIT, |logs| {
+                logs[after_op..]
+                    .iter()
+                    .any(|l| l.message == "Server heartbeat succeeded")
+            })
+            .await;
+        let later = &captured[after_op..];
+        assert!(
+            later
+                .iter()
+                .any(|l| l.message == "Server heartbeat succeeded"),
+            "no heartbeat observed after the operation: {captured:#?}",
+        );
+
+        // 4. Assert that every topology message emitted after the operation completed carries
+        //    neither the operation's trace id nor the span id of any span it emitted.
+        for message in later {
+            if let Some((trace_id, span_id)) = message.span {
+                assert_ne!(trace_id, op_trace_id, "{message:#?}");
+                assert!(!all_span_ids.contains(&span_id), "{message:#?}");
+            }
+        }
+    }
+}
