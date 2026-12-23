@@ -678,6 +678,8 @@ mod log_correlation {
                 Some(op_span.span_context.span_id()),
             );
         }
+
+        // 8. Disable the fail point: `_fp` is dropped.
     }
 
     /// Prose Test 11: Operation-path log messages carry the operation span

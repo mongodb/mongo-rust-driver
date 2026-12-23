@@ -361,13 +361,6 @@ impl opentelemetry_sdk::logs::LogProcessor for RecordingProcessor {
     fn force_flush(&self) -> opentelemetry_sdk::error::OTelSdkResult {
         Ok(())
     }
-
-    fn shutdown_with_timeout(
-        &self,
-        _timeout: std::time::Duration,
-    ) -> opentelemetry_sdk::error::OTelSdkResult {
-        Ok(())
-    }
 }
 
 #[cfg(feature = "tracing-unstable")]
