@@ -1,7 +1,7 @@
 use std::{collections::HashMap, time::Duration};
 
 use crate::{
-    bson::{doc, Document},
+    bson::{doc, spec::BinarySubtype, Binary, DateTime, Document},
     error::{bulk_write::PartialBulkWriteResult, BulkWriteError, Error, ErrorKind},
     options::{InsertOneModel, UpdateOneModel, WriteModel},
     results::UpdateResult,
@@ -910,4 +910,38 @@ async fn replace_one_model_setters() {
         collection.find_one(doc! {}).await.unwrap(),
         Some(doc! { "_id": 1, "x": 1 })
     );
+}
+
+#[tokio::test]
+async fn write_error_details_of_any_type() {
+    require_8_0!("write_error_details_of_any_type");
+
+    let client = Client::for_test().await;
+    let db = client.database("bulk_write_error_details");
+    db.drop().await.unwrap();
+    db.create_collection("test")
+        .validator(doc! { "x": { "$type": "string" } })
+        .await
+        .unwrap();
+    let coll = db.collection::<Document>("test");
+
+    let uuid = Binary {
+        subtype: BinarySubtype::Uuid,
+        bytes: vec![1; 16],
+    };
+    for document in [
+        doc! { "_id": uuid, "x": 1 },
+        doc! { "_id": 1, "x": DateTime::from_millis(1) },
+    ] {
+        let id = document["_id"].clone();
+        let models = vec![coll.insert_one_model(document).unwrap()];
+        let error = client.bulk_write(models).await.unwrap_err();
+
+        let write_errors = error.get_bulk_write_error().write_errors;
+        // DocumentValidationFailure
+        assert_eq!(write_errors[&0].code, 121);
+        let details = write_errors[&0].details.as_ref().unwrap();
+        assert_eq!(details["failingDocumentId"], id);
+    }
+    assert_eq!(coll.count_documents(doc! {}).await.unwrap(), 0);
 }
