@@ -450,9 +450,8 @@ impl TopologyWorker {
 
     /// Update the topology using the provided `ServerDescription`.
     async fn update_server(&mut self, sd: ServerDescription) -> bool {
-        // TODO: RUST-1270 change this method to not return a result.
         let mut new_description = self.topology_description.clone();
-        let _ = new_description.update(sd);
+        new_description.update(sd);
         self.update_topology(new_description).await
     }
 

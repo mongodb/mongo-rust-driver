@@ -38,7 +38,7 @@ fn status_after(description: ServerDescription) -> TransactionSupportStatus {
     };
     let mut topology = TopologyDescription::default();
     topology.initialize(&options);
-    topology.update(description).unwrap();
+    topology.update(description);
     topology.transaction_support_status()
 }
 
