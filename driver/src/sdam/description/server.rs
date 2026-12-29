@@ -334,7 +334,7 @@ impl ServerDescription {
             .map_err(Clone::clone)?
             .as_ref()
             .map(|command_response| {
-                let hosts: Option<&Vec<String>> = command_response.hosts.as_ref();
+                let hosts = command_response.hosts.as_ref();
                 let passives = command_response.passives.as_ref();
                 let arbiters = command_response.arbiters.as_ref();
 
