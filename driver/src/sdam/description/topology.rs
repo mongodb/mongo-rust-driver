@@ -475,11 +475,6 @@ impl TopologyDescription {
         // Update the topology's transaction support status.
         self.update_transaction_support_status(&server_description);
 
-        // Update the topology's max reported $clusterTime.
-        if let Some(ref cluster_time) = server_description.cluster_time().ok().flatten() {
-            self.advance_cluster_time(cluster_time);
-        }
-
         // Update the topology description based on the current topology type.
         match self.topology_type {
             TopologyType::Single | TopologyType::LoadBalanced => {}

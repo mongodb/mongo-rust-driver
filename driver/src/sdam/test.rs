@@ -314,9 +314,9 @@ async fn removed_server_monitor_stops() -> crate::error::Result<()> {
 
     topology
         .updater()
-        .update(ServerDescription::new_from_hello_reply(
+        .update(ServerDescription::new_from_hello_command_response(
             hosts[0].clone(),
-            hello_reply,
+            hello_reply.command_response,
             Duration::from_millis(10),
         ))
         .await;
@@ -353,14 +353,9 @@ fn ipv6_invalid_me() {
         server_type: super::ServerType::RsSecondary,
         last_update_time: None,
         average_round_trip_time: None,
-        reply: Ok(Some(crate::hello::HelloReply {
-            server_address: addr.clone(),
-            command_response: crate::hello::HelloCommandResponse {
-                me: Some("[::1]:8191".to_string()),
-                ..Default::default()
-            },
-            raw_command_response: crate::bson::RawDocumentBuf::new(),
-            cluster_time: None,
+        command_response: Ok(Some(crate::hello::HelloCommandResponse {
+            me: Some("[::1]:8191".to_string()),
+            ..Default::default()
         })),
     };
     assert!(!desc.invalid_me().unwrap());

@@ -191,8 +191,11 @@ impl Monitor {
                 // default to using the maximum possible value.
                 let avg_rtt = avg_rtt.unwrap_or(Duration::MAX);
 
-                let server_description =
-                    ServerDescription::new_from_hello_reply(self.address.clone(), reply, avg_rtt);
+                let server_description = ServerDescription::new_from_hello_command_response(
+                    self.address.clone(),
+                    reply.command_response,
+                    avg_rtt,
+                );
                 self.topology_updater.update(server_description).await;
                 true
             }
@@ -285,11 +288,7 @@ impl Monitor {
         let start = Instant::now();
         let result = tokio::select! {
             result = execute_hello => match result {
-                Ok(mut reply) => {
-                    // Do not propagate server reported cluster time for monitoring hello responses.
-                    reply.cluster_time = None;
-                    HelloResult::Ok(reply)
-                },
+                Ok(reply) => HelloResult::Ok(reply),
                 Err(e) => HelloResult::Err(e)
             },
             r = self.request_receiver.wait_for_cancellation() => {

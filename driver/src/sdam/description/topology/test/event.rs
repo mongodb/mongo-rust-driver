@@ -63,9 +63,8 @@ pub struct TestServerDescription {
 
 impl PartialEq<TestServerDescription> for ServerDescription {
     fn eq(&self, other: &TestServerDescription) -> bool {
-        match &self.reply.as_ref().unwrap().as_ref() {
-            Some(hello_reply) => {
-                let hello = &hello_reply.command_response;
+        match &self.command_response.as_ref().unwrap().as_ref() {
+            Some(hello) => {
                 self.address == other.address
                     && lists_eq(&hello.arbiters, &other.arbiters)
                     && lists_eq(&hello.hosts, &other.hosts)

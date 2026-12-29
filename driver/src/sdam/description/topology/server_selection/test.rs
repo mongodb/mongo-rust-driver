@@ -4,7 +4,7 @@ use serde::Deserialize;
 
 use crate::{
     bson::{doc, DateTime},
-    hello::{HelloCommandResponse, HelloReply, LastWrite},
+    hello::{HelloCommandResponse, LastWrite},
     options::ServerAddress,
     sdam::{
         description::topology::{test::f64_ms_as_duration, TopologyType},
@@ -80,23 +80,19 @@ impl TestServerDescription {
         let tags = self.tags;
         let last_write = self.last_write;
         let avg_rtt_ms = self.avg_rtt_ms;
-        let reply = hello_response_from_server_type(server_type).map(|mut command_response| {
-            command_response.tags = tags;
-            command_response.last_write = last_write.map(|last_write| LastWrite {
-                last_write_date: DateTime::from_millis(last_write.last_write_date),
+        let command_response =
+            hello_response_from_server_type(server_type).map(|mut command_response| {
+                command_response.tags = tags;
+                command_response.last_write = last_write.map(|last_write| LastWrite {
+                    last_write_date: DateTime::from_millis(last_write.last_write_date),
+                });
+                command_response
             });
-            HelloReply {
-                server_address: self.address.clone(),
-                command_response,
-                cluster_time: None,
-                raw_command_response: Default::default(),
-            }
-        });
 
-        let mut server_desc = match reply {
-            Some(reply) => ServerDescription::new_from_hello_reply(
+        let mut server_desc = match command_response {
+            Some(command_response) => ServerDescription::new_from_hello_command_response(
                 self.address,
-                reply,
+                command_response,
                 avg_rtt_ms.map(f64_ms_as_duration).unwrap(),
             ),
             None => ServerDescription::new(&self.address),
