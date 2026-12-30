@@ -384,6 +384,24 @@ fn invalid_ipv6() {
     assert!(message.contains("the port must be an integer"), "{message}");
 }
 
+#[test]
+fn unescaped_percent_before_multibyte_character() {
+    for value in ["a%é", "a%bé", "a%€", "a%b€", "a%🔑"] {
+        for (uri, name) in [
+            (format!("mongodb://{value}:password@localhost"), "username"),
+            (format!("mongodb://username:{value}@localhost"), "password"),
+        ] {
+            let error = ConnectionString::parse(&uri).unwrap_err();
+            let message = error.message().unwrap();
+            assert_eq!(message, format!("{name} cannot contain unescaped %"));
+        }
+    }
+
+    let parsed = ConnectionString::parse("mongodb://username:a%C3%A9@localhost").unwrap();
+    let password = parsed.credential.unwrap().password.unwrap();
+    assert_eq!(password, "aé");
+}
+
 #[cfg(not(unix))]
 #[test]
 fn unix_domain_socket_not_allowed() {
