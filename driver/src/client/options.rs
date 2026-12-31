@@ -1696,10 +1696,10 @@ fn validate_and_parse_userinfo(s: &str, userinfo_type: &str) -> Result<String> {
 
     // All instances of '%' in the username must be part of an percent-encoded substring. This means
     // that there must be two hexidecimal digits following any '%' in the username.
-    if s.split('%')
-        .skip(1)
-        .any(|part| part.len() < 2 || part[0..2].chars().any(|c| !c.is_ascii_hexdigit()))
-    {
+    // Compare bytes: slicing the string panics when a multi-byte character follows the '%'.
+    if s.split('%').skip(1).any(|part| {
+        !matches!(part.as_bytes(), [a, b, ..] if a.is_ascii_hexdigit() && b.is_ascii_hexdigit())
+    }) {
         return Err(Error::invalid_argument(format!(
             "{userinfo_type} cannot contain unescaped %"
         )));
