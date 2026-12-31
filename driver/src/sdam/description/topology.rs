@@ -15,7 +15,7 @@ use crate::{
     bson::oid::ObjectId,
     client::ClusterTime,
     cmap::Command,
-    error::{Error, Result},
+    error::Error,
     options::{ClientOptions, ServerAddress},
     sdam::{
         description::server::{ServerDescription, ServerType},
@@ -414,9 +414,9 @@ impl TopologyDescription {
 
     /// Update the topology based on the new information about the topology contained by the
     /// ServerDescription.
-    pub(crate) fn update(&mut self, mut server_description: ServerDescription) -> Result<()> {
+    pub(crate) fn update(&mut self, mut server_description: ServerDescription) {
         match self.servers.get(&server_description.address) {
-            None => return Ok(()),
+            None => return,
             Some(existing_sd) => {
                 // Ignore updates from outdated topology versions.
                 if let Some(existing_tv) = existing_sd.topology_version() {
@@ -424,7 +424,7 @@ impl TopologyDescription {
                         if existing_tv.process_id == new_tv.process_id
                             && new_tv.counter < existing_tv.counter
                         {
-                            return Ok(());
+                            return;
                         }
                     }
                 }
@@ -466,7 +466,7 @@ impl TopologyDescription {
         if let TopologyType::LoadBalanced = self.topology_type {
             // Load-balanced topologies don't have real server updates; attempting to update based
             // on the synthesized one causes incorrect behavior.
-            return Ok(());
+            return;
         }
 
         // Update the topology's min logicalSessionTimeout.
@@ -483,24 +483,22 @@ impl TopologyDescription {
         // Update the topology description based on the current topology type.
         match self.topology_type {
             TopologyType::Single | TopologyType::LoadBalanced => {}
-            TopologyType::Unknown => self.update_unknown_topology(server_description)?,
+            TopologyType::Unknown => self.update_unknown_topology(server_description),
             TopologyType::Sharded => self.update_sharded_topology(server_description),
             TopologyType::ReplicaSetNoPrimary => {
-                self.update_replica_set_no_primary_topology(server_description)?
+                self.update_replica_set_no_primary_topology(server_description)
             }
             TopologyType::ReplicaSetWithPrimary => {
-                self.update_replica_set_with_primary_topology(server_description)?;
+                self.update_replica_set_with_primary_topology(server_description);
             }
         }
 
         // Record any compatibility error.
         self.check_compatibility();
-
-        Ok(())
     }
 
     /// Update the Unknown topology description based on the server description.
-    fn update_unknown_topology(&mut self, server_description: ServerDescription) -> Result<()> {
+    fn update_unknown_topology(&mut self, server_description: ServerDescription) {
         match server_description.server_type {
             ServerType::Unknown | ServerType::RsGhost => {}
             ServerType::Standalone => {
@@ -509,18 +507,15 @@ impl TopologyDescription {
             ServerType::Mongos => self.topology_type = TopologyType::Sharded,
             ServerType::RsPrimary => {
                 self.topology_type = TopologyType::ReplicaSetWithPrimary;
-                self.update_rs_from_primary_server(server_description)?;
+                self.update_rs_from_primary_server(server_description);
             }
             ServerType::RsSecondary | ServerType::RsArbiter | ServerType::RsOther => {
                 self.topology_type = TopologyType::ReplicaSetNoPrimary;
-                self.update_rs_without_primary_server(server_description)?;
+                self.update_rs_without_primary_server(server_description);
             }
-            ServerType::LoadBalancer => {
-                return Err(Error::internal("cannot transition to a load balancer"))
-            }
+            // Unreachable: hello replies never yield this type.
+            ServerType::LoadBalancer => {}
         }
-
-        Ok(())
     }
 
     /// Update the Sharded topology description based on the server description.
@@ -534,10 +529,7 @@ impl TopologyDescription {
     }
 
     /// Update the ReplicaSetNoPrimary topology description based on the server description.
-    fn update_replica_set_no_primary_topology(
-        &mut self,
-        server_description: ServerDescription,
-    ) -> Result<()> {
+    fn update_replica_set_no_primary_topology(&mut self, server_description: ServerDescription) {
         match server_description.server_type {
             ServerType::Unknown | ServerType::RsGhost => {}
             ServerType::Standalone | ServerType::Mongos => {
@@ -545,24 +537,18 @@ impl TopologyDescription {
             }
             ServerType::RsPrimary => {
                 self.topology_type = TopologyType::ReplicaSetWithPrimary;
-                self.update_rs_from_primary_server(server_description)?
+                self.update_rs_from_primary_server(server_description)
             }
             ServerType::RsSecondary | ServerType::RsArbiter | ServerType::RsOther => {
-                self.update_rs_without_primary_server(server_description)?;
+                self.update_rs_without_primary_server(server_description);
             }
-            ServerType::LoadBalancer => {
-                return Err(Error::internal("cannot transition to a load balancer"))
-            }
+            // Unreachable: hello replies never yield this type.
+            ServerType::LoadBalancer => {}
         }
-
-        Ok(())
     }
 
     /// Update the ReplicaSetWithPrimary topology description based on the server description.
-    fn update_replica_set_with_primary_topology(
-        &mut self,
-        server_description: ServerDescription,
-    ) -> Result<()> {
+    fn update_replica_set_with_primary_topology(&mut self, server_description: ServerDescription) {
         match server_description.server_type {
             ServerType::Unknown | ServerType::RsGhost => {
                 self.record_primary_state();
@@ -571,16 +557,13 @@ impl TopologyDescription {
                 self.servers.remove(&server_description.address);
                 self.record_primary_state();
             }
-            ServerType::RsPrimary => self.update_rs_from_primary_server(server_description)?,
+            ServerType::RsPrimary => self.update_rs_from_primary_server(server_description),
             ServerType::RsSecondary | ServerType::RsArbiter | ServerType::RsOther => {
-                self.update_rs_with_primary_from_member(server_description)?;
+                self.update_rs_with_primary_from_member(server_description);
             }
-            ServerType::LoadBalancer => {
-                return Err(Error::internal("cannot transition to a load balancer"));
-            }
+            // Unreachable: hello replies never yield this type.
+            ServerType::LoadBalancer => {}
         }
-
-        Ok(())
     }
 
     /// Update the Unknown topology description based on the Standalone server description.
@@ -594,66 +577,73 @@ impl TopologyDescription {
 
     /// Update the ReplicaSetNoPrimary topology description based on the non-primary server
     /// description.
-    fn update_rs_without_primary_server(
-        &mut self,
-        server_description: ServerDescription,
-    ) -> Result<()> {
+    fn update_rs_without_primary_server(&mut self, server_description: ServerDescription) {
+        let Ok(set_name) = server_description.set_name() else {
+            return;
+        };
         if self.set_name.is_none() {
-            self.set_name = server_description.set_name()?;
-        } else if self.set_name != server_description.set_name()? {
+            self.set_name = set_name;
+        } else if self.set_name != set_name {
             self.servers.remove(&server_description.address);
-
-            return Ok(());
+            return;
         }
 
-        self.add_new_servers(server_description.known_hosts()?);
+        let Ok(known_hosts) = server_description.known_hosts() else {
+            return;
+        };
+        self.add_new_servers(known_hosts);
 
-        if server_description.invalid_me()? {
+        let Ok(invalid_me) = server_description.invalid_me() else {
+            return;
+        };
+        if invalid_me {
             self.servers.remove(&server_description.address);
         }
-
-        Ok(())
     }
 
     /// Update the ReplicaSetWithPrimary topology description based on the non-primary server
     /// description.
-    fn update_rs_with_primary_from_member(
-        &mut self,
-        server_description: ServerDescription,
-    ) -> Result<()> {
-        if self.set_name != server_description.set_name()? {
+    fn update_rs_with_primary_from_member(&mut self, server_description: ServerDescription) {
+        let Ok(set_name) = server_description.set_name() else {
+            return;
+        };
+        if self.set_name != set_name {
             self.servers.remove(&server_description.address);
             self.record_primary_state();
 
-            return Ok(());
+            return;
         }
 
-        if server_description.invalid_me()? {
+        let Ok(invalid_me) = server_description.invalid_me() else {
+            return;
+        };
+        if invalid_me {
             self.servers.remove(&server_description.address);
             self.record_primary_state();
-
-            return Ok(());
         }
-
-        Ok(())
     }
 
     /// Update the replica set topology description based on the RSPrimary server description.
-    fn update_rs_from_primary_server(
-        &mut self,
-        server_description: ServerDescription,
-    ) -> Result<()> {
+    fn update_rs_from_primary_server(&mut self, server_description: ServerDescription) {
+        let Ok(set_name) = server_description.set_name() else {
+            return;
+        };
         if self.set_name.is_none() {
-            self.set_name = server_description.set_name()?;
-        } else if self.set_name != server_description.set_name()? {
+            self.set_name = set_name;
+        } else if self.set_name != set_name {
             self.servers.remove(&server_description.address);
             self.record_primary_state();
-
-            return Ok(());
+            return;
         }
 
-        if let Some(server_set_version) = server_description.set_version()? {
-            if let Some(server_election_id) = server_description.election_id()? {
+        let Ok(set_version) = server_description.set_version() else {
+            return;
+        };
+        let Ok(election_id) = server_description.election_id() else {
+            return;
+        };
+        if let Some(server_set_version) = set_version {
+            if let Some(server_election_id) = election_id {
                 if let Some(topology_max_set_version) = self.max_set_version {
                     if let Some(ref topology_max_election_id) = self.max_election_id {
                         if topology_max_set_version > server_set_version
@@ -672,7 +662,7 @@ impl TopologyDescription {
                                 ),
                             );
                             self.record_primary_state();
-                            return Ok(());
+                            return;
                         }
                     }
                 }
@@ -681,7 +671,7 @@ impl TopologyDescription {
             }
         }
 
-        if let Some(server_set_version) = server_description.set_version()? {
+        if let Some(server_set_version) = set_version {
             if self
                 .max_set_version
                 .as_ref()
@@ -712,7 +702,9 @@ impl TopologyDescription {
             }
         }
 
-        let known_hosts = server_description.known_hosts()?;
+        let Ok(known_hosts) = server_description.known_hosts() else {
+            return;
+        };
         self.add_new_servers(known_hosts.clone());
 
         for address in addresses {
@@ -722,8 +714,6 @@ impl TopologyDescription {
         }
 
         self.record_primary_state();
-
-        Ok(())
     }
 
     /// Inspect the topology for a primary server, and update the topology type to
