@@ -17,7 +17,7 @@ use crate::{
         options::{ServerAddress, ServerApi},
         ClusterTime,
     },
-    cmap::{Command, Connection},
+    cmap::{conn::HandshakeState, Command, Connection},
     error::Result,
     sdam::{ServerType, TopologyVersion},
     selection_criteria::TagSet,
@@ -83,8 +83,8 @@ pub(crate) fn hello_command(
 }
 
 /// Execute a hello or legacy hello command.
-pub(crate) async fn run_hello(
-    conn: &mut Connection,
+pub(crate) async fn run_hello<S: HandshakeState>(
+    conn: &mut Connection<S>,
     command: Command,
     mut cancellation_receiver: Option<broadcast::Receiver<()>>,
 ) -> Result<HelloReply> {

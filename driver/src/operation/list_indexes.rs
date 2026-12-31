@@ -56,7 +56,7 @@ impl BaseOperation for ListIndexes {
             response.into_owned(),
             context
                 .connection
-                .stream_description()?
+                .stream_description()
                 .server_address
                 .clone(),
             self.options.as_ref().and_then(|o| o.batch_size),

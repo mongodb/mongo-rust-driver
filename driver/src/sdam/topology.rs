@@ -1117,8 +1117,7 @@ impl HandshakePhase {
             // always be available, so 0 should never actually be returned here.
             max_wire_version: handshaked_connection
                 .stream_description()
-                .ok()
-                .and_then(|sd| sd.max_wire_version)
+                .max_wire_version
                 .unwrap_or(0),
         }
     }

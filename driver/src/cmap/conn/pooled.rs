@@ -13,14 +13,12 @@ use super::{
     ConnectionGeneration,
     ConnectionInfo,
     Message,
-    PendingConnection,
     PinnedConnectionHandle,
     PoolManager,
     RawCommandResponse,
 };
 use crate::{
     bson::oid::ObjectId,
-    cmap::{PoolGeneration, StreamDescription},
     error::{Error, Result},
     event::cmap::{
         CmapEvent,
@@ -30,7 +28,6 @@ use crate::{
         ConnectionClosedReason,
         ConnectionReadyEvent,
     },
-    runtime::AsyncStream,
     ServerType,
 };
 
@@ -109,22 +106,16 @@ impl DerefMut for PooledConnection {
 }
 
 impl PooledConnection {
-    /// Creates a new pooled connection in the checked-in state.
-    pub(crate) fn new(pending_connection: PendingConnection, stream: AsyncStream) -> Self {
-        let connection = Connection::new(
-            pending_connection.address,
-            stream,
-            pending_connection.id,
-            pending_connection.time_created,
-        );
-        let generation = match pending_connection.generation {
-            PoolGeneration::Normal(generation) => ConnectionGeneration::Normal(generation),
-            PoolGeneration::LoadBalanced(_) => ConnectionGeneration::LoadBalanced(None),
-        };
+    /// Creates a new pooled connection in the checked-in state from a handshaked connection.
+    pub(crate) fn new(
+        connection: Connection,
+        generation: ConnectionGeneration,
+        event_emitter: CmapEventEmitter,
+    ) -> Self {
         Self {
             connection,
             generation,
-            event_emitter: pending_connection.event_emitter,
+            event_emitter,
             state: PooledConnectionState::CheckedIn {
                 available_time: Instant::now(),
             },
@@ -142,9 +133,7 @@ impl PooledConnection {
     /// The service ID for this connection. Only returns a value if this connection is to a load
     /// balancer.
     pub(crate) fn service_id(&self) -> Option<ObjectId> {
-        self.stream_description
-            .as_ref()
-            .and_then(|sd| sd.service_id)
+        self.stream_description().service_id
     }
 
     /// Sends a message on this connection.
@@ -212,8 +201,8 @@ impl PooledConnection {
     }
 
     /// Whether this connection is to a mongos.
-    pub(crate) fn is_sharded(&self) -> Result<bool> {
-        Ok(self.stream_description()?.initial_server_type == ServerType::Mongos)
+    pub(crate) fn is_sharded(&self) -> bool {
+        self.stream_description().initial_server_type == ServerType::Mongos
     }
 
     /// Nullifies the internal state of this connection and returns it in a new [PooledConnection]
@@ -279,17 +268,9 @@ impl PooledConnection {
             .emit_event(|| CmapEvent::ConnectionClosed(self.closed_event(reason)));
     }
 
-    pub(crate) fn stream_description(&self) -> Result<&StreamDescription> {
-        self.connection.stream_description()
-    }
-
     /// Whether the connection supports sessions.
     pub(crate) fn supports_sessions(&self) -> bool {
-        self.connection
-            .stream_description
-            .as_ref()
-            .and_then(|sd| sd.logical_session_timeout)
-            .is_some()
+        self.stream_description().logical_session_timeout.is_some()
     }
 
     /// Helper to create a [`ConnectionCheckedOutEvent`] for the connection.

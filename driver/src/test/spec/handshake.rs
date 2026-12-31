@@ -44,8 +44,6 @@ async fn arbitrary_auth_mechanism() {
     let mut options = EstablisherOptions::from(client_options);
     options.test_patch_reply = Some(|reply| {
         reply
-            .as_mut()
-            .unwrap()
             .command_response
             .sasl_supported_mechs
             .get_or_insert_with(Vec::new)

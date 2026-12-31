@@ -1,5 +1,8 @@
 use super::*;
-use crate::runtime::{AsyncStream, WorkerHandle};
+use crate::{
+    cmap::{conn::ConnectionGeneration, Connection, StreamDescription},
+    runtime::{AsyncStream, WorkerHandle},
+};
 
 #[tokio::test]
 async fn cancelled_checkout_returns_connection_and_requests_retry() {
@@ -14,17 +17,15 @@ async fn cancelled_checkout_returns_connection_and_requests_retry() {
     let event_emitter = CmapEventEmitter::new(None, ObjectId::new(), None);
     #[cfg(not(feature = "tracing-unstable"))]
     let event_emitter = CmapEventEmitter::new(None);
-    let mut connection = PooledConnection::new(
-        PendingConnection {
-            id: 1,
-            address: ServerAddress::default(),
-            generation: PoolGeneration::normal(),
-            event_emitter,
-            time_created: Instant::now(),
-            cancellation_receiver: None,
-        },
+    let connection = Connection::new(
+        ServerAddress::default(),
         AsyncStream::Null,
-    );
+        1,
+        Instant::now(),
+    )
+    .into_handshaked(StreamDescription::default());
+    let mut connection =
+        PooledConnection::new(connection, ConnectionGeneration::Normal(0), event_emitter);
     let connection_id = connection.id;
     let (manager, _) = manager::channel();
     connection.mark_checked_out(manager.clone(), None);

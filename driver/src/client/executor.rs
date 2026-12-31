@@ -531,7 +531,7 @@ impl Client {
             let retryability = self.get_retryability(
                 op,
                 &context.session.as_ref_mut_option(),
-                connection.stream_description()?,
+                connection.stream_description(),
             );
             let overloaded = retry.as_ref().map(|r| r.overloaded).unwrap_or(false);
             if overloaded && !op.is_backpressure_retryable(self.options())
@@ -567,7 +567,7 @@ impl Client {
                         self.deposit_retry_error_in_token_bucket().await;
                     }
 
-                    error.wire_version = connection.stream_description()?.max_wire_version;
+                    error.wire_version = connection.stream_description().max_wire_version;
 
                     // Retryable writes are only supported by storage engines with document-level
                     // locking, so users need to disable retryable writes if using mmapv1.
@@ -659,7 +659,7 @@ impl Client {
             let span = self.start_command_span(
                 op,
                 &connection_info,
-                connection.stream_description()?,
+                connection.stream_description(),
                 &mut message,
                 cmd_attrs,
             );
@@ -688,7 +688,7 @@ impl Client {
                         .parse_response(
                             op,
                             context.session.as_ref_mut_option(),
-                            connection.is_sharded()?,
+                            connection.is_sharded(),
                             &response,
                         )
                         .await
@@ -814,7 +814,7 @@ impl Client {
         txn_number: Option<i64>,
         effective_criteria: SelectionCriteria,
     ) -> Result<crate::cmap::Command> {
-        let stream_description = connection.stream_description()?;
+        let stream_description = connection.stream_description();
         let is_sharded = stream_description.initial_server_type == ServerType::Mongos;
         let mut cmd = op.build(stream_description)?;
         // Clear inherited read/writeconcern when in a transaction
@@ -839,7 +839,7 @@ impl Client {
                     .unwrap_or(false)
                 {
                     if connection
-                        .stream_description()?
+                        .stream_description()
                         .max_wire_version
                         .unwrap_or(0)
                         < 13

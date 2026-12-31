@@ -256,7 +256,7 @@ impl Monitor {
                         let command = hello_command(
                             self.client_options.server_api.as_ref(),
                             self.client_options.load_balanced,
-                            Some(conn.stream_description()?.hello_ok),
+                            Some(conn.stream_description().hello_ok),
                             opts,
                         );
 
@@ -452,7 +452,7 @@ impl RttMonitor {
                         let command = hello_command(
                             self.client_options.server_api.as_ref(),
                             self.client_options.load_balanced,
-                            Some(conn.stream_description()?.hello_ok),
+                            Some(conn.stream_description().hello_ok),
                             None,
                         );
                         conn.send_message(command).await?;
